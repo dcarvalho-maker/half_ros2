@@ -57,8 +57,7 @@ class Controller(Node):
         if not 0 < dt <= self.authority.timeout:
             self.authority.clear()
             dt = .02
-        motion = self.authority.sample(now)
-        out = self.drive.step(motion, self.height, min(dt, .1), self.authority.halted)
+        out = self.compute(now, min(dt, .1))
         stamp = self.get_clock().now().to_msg()
         msg = JointState()
         msg.header.stamp = stamp
@@ -67,6 +66,9 @@ class Controller(Node):
         self.apply(out, msg, min(dt, .1))
         self.status.publish(String(data=out.status))
         self.enabled.publish(Bool(data=self.authority.mission))
+
+    def compute(self, now, dt):
+        return self.drive.step(self.authority.sample(now), self.height, dt, self.authority.halted)
 
     def apply(self, out, msg, dt):
         raise NotImplementedError

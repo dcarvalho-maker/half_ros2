@@ -1,6 +1,7 @@
 """Generate a portable URDF in SI units. No CAD or vendor meshes required."""
 import json
-from math import atan2, cos, hypot, isfinite, pi, sin
+import re
+from math import atan2, cos, hypot, pi, sin
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
@@ -49,15 +50,38 @@ def attach(root, parent, child, xyz, name=None, axis=None, limit=None, speed=0):
 
 def read_module(path):
     data = json.loads(Path(path).read_text())
-    if (data['interface'] != 'half-v20-4-point' or data['revision'] != 1
-            or data['qualification'] != 'simulation-only'):
+    if (not isinstance(data, dict) or data.get('interface') != 'half-v20-4-point'
+            or type(data.get('revision')) is not int or data['revision'] != 1
+            or data.get('qualification') != 'simulation-only'
+            or not isinstance(data.get('id'), str)
+            or not re.fullmatch('[a-z][a-z0-9_]{0,31}', data['id'])):
         raise ValueError('Unsupported UpperHALF interface')
-    tray, load = data['tray_m'], data['load_envelope_m']
+    tray, load = data.get('tray_m'), data.get('load_envelope_m')
+    if not all(isinstance(d, list) and len(d) == 3 for d in (tray, load)):
+        raise ValueError('Expected two vectors of three dimensions')
     for dims, bounds in ((tray, (2.2, 1.1, 0.1)), (load, (tray[0], tray[1], 1.5))):
-        if len(dims) != 3 or not all(isfinite(d) and 0 < d <= b for d, b in zip(dims, bounds)):
+        if not all(type(d) in (float, int) and 0 < d <= b for d, b in zip(dims, bounds)):
             raise ValueError('Module exceeds this example envelope')
     if tray[0] < 1.65 or tray[1] < 0.68:
         raise ValueError('Tray must span all four feet')
+    if data.get('mass_kg') is not None and (type(data['mass_kg']) not in (int, float)
+                                            or not 0 <= data['mass_kg'] <= 2000):
+        raise ValueError('Invalid module mass')
+    if not isinstance(data.get('title', ''), str) or len(data.get('title', '')) > 64:
+        raise ValueError('Invalid module title')
+    caps = data.get('capabilities', ['carry'])
+    if (not isinstance(caps, list) or len(caps) != 1 or not isinstance(caps[0], str)
+            or not re.fullmatch('[a-z][a-z0-9_]{0,31}', caps[0])):
+        raise ValueError('Declare one simulated capability')
+    data['capabilities'] = caps
+    if caps == ['carry']:
+        if data.get('data_protocol') is not None or any(
+                data.get(k) is not None for k in ('power_w', 'standby_w')):
+            raise ValueError('Passive trays cannot request data or power')
+    elif (data.get('data_protocol') != 'half.sim/1'
+          or any(type(data.get(k)) not in (int, float) for k in ('power_w', 'standby_w'))
+          or not 0 <= data['standby_w'] <= data['power_w'] <= 10000):
+        raise ValueError('Specify the virtual protocol and a finite power budget')
     return data
 
 
@@ -81,10 +105,45 @@ def upper(root, p, module):
     for color in ('gold', None):
         shape(tray, plate, (0, 0, plate[2]/2), color)
     cargo = attach(root, 'upper_tray', 'upper_load', (0, 0, plate[2]))
-    for color in ('steel', None):
-        shape(cargo, load, (0, 0, load[2]/2), color)
-    for sign in (-1, 1):
-        shape(cargo, (.04, load[1]+.005, load[2]+.005), (sign*load[0]*.32, 0, load[2]/2), 'teal')
+    shape(cargo, load, (0, 0, load[2]/2))
+    payload(cargo, module['capabilities'][0], *load)
+
+
+def payload(link, action, x, y, h):
+    """Illustrative task envelopes, authored once for URDF, RViz and the console."""
+    if action == 'survey':
+        shape(link, (.13, h*.76), (0, 0, h*.38), 'steel')
+        for z, color in ((.8, 'black'), (.87, 'teal'), (.94, 'alloy')):
+            shape(link, (.21, h*.07), (0, 0, h*z), color)
+    elif action == 'unload':
+        shape(link, (x, y, .045), (0, 0, .0225), 'alloy')
+        for side in (-1, 1):
+            shape(link, (x, .045, h), (0, side*(y-.045)/2, h/2), 'steel')
+            shape(link, (.045, y, h), (side*(x-.045)/2, 0, h/2), 'teal')
+    elif action in ('deliver', 'inventory'):
+        shape(link, (x, y-.04, h), (0, 0, h/2), 'black')
+        cols, rows = (3, 2) if action == 'deliver' else (2, 6)
+        for side in (-1, 1):
+            for i in range(cols):
+                cx = x*((i+.5)/cols-.5)
+                for j in range(rows):
+                    cz = h*(j+.5)/rows
+                    shape(link, (x/cols-.018, .02, h/rows-.012),
+                          (cx, side*(y-.02)/2, cz), 'teal' if rows == 2 else 'steel')
+                    shape(link, (x/cols*.38, .01, .014),
+                          (cx, side*y/2, cz+.2*h/rows), 'alloy')
+    elif action in ('share', 'extend'):
+        for i in range(6):
+            cx = x*((i+.5)/6-.5)
+            shape(link, (x/6-.02, y, h), (cx, 0, h/2), 'steel')
+            shape(link, (x/6-.04, y*.7, .016), (cx, 0, h), 'teal' if action == 'extend' else 'gold')
+    else:
+        shape(link, (x, y, h), (0, 0, h/2), 'white' if action == 'cool' else 'steel')
+        for sign in (-1, 1):
+            shape(link, (.04, y+.005, h+.005), (sign*x*.32, 0, h/2), 'teal')
+        if action == 'cool':
+            for i in range(6):
+                shape(link, (.012, y*.52, .032), (x/2, 0, h*(.25+i*.1)), 'steel')
 
 
 def add_envelope(root, p):
@@ -210,7 +269,7 @@ def model(p=V20, module=None, mock=False):
     root = ET.Element('robot', name='half_'+p.key)
     for name, rgb in COLORS.items():
         ET.SubElement(ET.SubElement(root, 'material', name=name), 'color', rgba=rgb+' 1')
-    base = ET.SubElement(root, 'link', name='base_link')
+    ET.SubElement(root, 'link', name='base_link')
     axis = (0, 0, 1) if p.lift != (0, 0) else None
     deck = attach(root, 'base_link', 'deck', ZERO, 'deck_lift', axis, p.lift, LIFT_RATE)
     length, width, skin = p.deck

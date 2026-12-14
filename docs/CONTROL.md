@@ -11,12 +11,20 @@ Use one instance per isolated ROS domain. Units are m, s and rad. The simulator 
 | /deck_target | std_msgs/msg/Float64 | Absolute lift relative to neutral, retained until reached. Bounded by profile, at .05 m/s. |
 | /halt | std_srvs/srv/SetBool | Latch a software hold, freeze lift, discard commands. Releasing still requires fresh inputs. |
 | /reset_pose | std_srvs/srv/Trigger | Simulation only. Reset odometry, clear motion and mission. |
-| /half/reference | sensor_msgs/msg/JointState | Ideal joint positions and rates before room constraints. Use names. |
+| /half/reference | sensor_msgs/msg/JointState | Accepted joint positions and rates in the simulator, group references on the mock bench. Use names. |
 | /joint_states | sensor_msgs/msg/JointState | Simulated joint positions and rates, or mock bench feedback. |
-| /half/status | std_msgs/msg/String | idle, moving, aligning, curvature_limited, infeasible, blocked or halted |
+| /half/status | std_msgs/msg/String | idle, moving, aligning, curvature_limited, infeasible, blocked, transfer, working, waiting, fault or halted |
 | /odom | nav_msgs/msg/Odometry | Ideal integrated body motion, no measured uncertainty. |
-| /tf, /tf_static | tf2_msgs/msg/TFMessage | odom → base_link → deck, wheels, laser, upper_mount and module frames |
+| /tf, /tf_static | tf2_msgs/msg/TFMessage | odom → base_link → deck, wheels, laser and upper_mount. The detachable tray is published under odom. |
 | /scan | sensor_msgs/msg/LaserScan | Ideal 360° room scan at about 10 Hz. Beam 180 faces B. The scanner is a virtual point above the centre. |
+| /wired/cmd_vel, /radio/cmd_vel | geometry_msgs/msg/Twist | [Simulated local sources](SYSTEMS.md), ordered by priority. |
+| /battery_state | sensor_msgs/msg/BatteryState | Simulated group fraction, nominal virtual bus voltage and current. |
+| /half/power | std_msgs/msg/String | [Drive and work estimates](ENERGY.md) in JSON at about 10 Hz. |
+| /upper/state, /upper/request, /upper/feedback | std_msgs/msg/String | [Equipment status, question and response](UPPERHALF.md) with versioned JSON, session and job IDs. |
+| /half/lab, /half/lab_result | std_msgs/msg/String | [Test operations and acknowledgements](UPPERHALF.md#reproduce-from-a-terminal), JSON. |
+| /half/io/request, /half/io/feedback, /half/io/state | std_msgs/msg/String | Challenge, simulated link response and supervisor status. |
+| /diagnostics | diagnostic_msgs/msg/DiagnosticArray | Virtual links and module status. |
+| /upper/markers | visualization_msgs/msg/MarkerArray | Exchangeable tray and payload for RViz. |
 | /companion/event, /companion/state | std_msgs/msg/String | [Intent and expression](COMPANION.md). No motion authority. |
 
 On the V20 the nine commanded values on `/half/reference` remain unchanged. Simulation adds four suspension angles and four compensating rotations to `/joint_states`. The lower return links mimic suspension angles. The mock bench retains its nine feedback joints and supplies the expanded positions separately on `/half/display_states` for robot_state_publisher. Address joints by name.
@@ -32,7 +40,7 @@ ros2 service call /halt std_srvs/srv/SetBool "{data: false}"
 ros2 topic echo --once /joint_states
 ```
 
-The operator selects a leading end through the sign of X. The physical controller concept uses a guarded reversal at rest, a three-axis hand control for translation, crab and yaw, progressive braking, separate height and attitude controls, and a lower speed alongside a walking operator. This simulator accepts direct twist commands, including immediate reversal. It limits translation to 10 km/h and yaw to 45°/s as simulation assumptions. It has no acceleration, load or braking model. The 350 ms timeout applies to motion, independently of lift. The room rejects steps that would move the conservative wheel envelope beyond a wall. Blocked commands cancel mission authority. No hardware stop is provided.
+The operator selects a leading end through the sign of X. The physical controller concept uses a guarded reversal at rest, a three-axis hand control for translation, crab and yaw, progressive braking, separate height and attitude controls, and a lower speed alongside a walking operator. This simulator accepts direct twist commands, including immediate reversal. It limits translation to 10 km/h and yaw to 45°/s as simulation assumptions. It does not integrate acceleration or braking under load. The 350 ms timeout applies to motion, independently of lift. The room rejects steps that would move the conservative wheel envelope beyond a wall. Blocked commands cancel mission authority. No hardware stop is provided. [The power model](ENERGY.md) estimates work at accepted speeds. The motion solver does not simulate actuator dynamics.
 
 ## Wheel commands
 

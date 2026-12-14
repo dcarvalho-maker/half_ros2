@@ -1,0 +1,105 @@
+{
+  "revision": 1,
+  "scope": "simulation-only",
+  "devices": [
+    {
+      "id": "computer",
+      "name": "Jetson Orin",
+      "role": "Décision et missions",
+      "software": "Linux · ROS 2 Jazzy / rclpy",
+      "transport": "UART ou USB vers MCU",
+      "topic": "/mission/cmd_vel",
+      "mode": "heartbeat"
+    },
+    {
+      "id": "mcu",
+      "name": "Contrôleur STM32",
+      "role": "Consignes et arbitrage",
+      "software": "Firmware à définir · modèle Python",
+      "transport": "UART ou USB · liaison logique",
+      "topic": "/half/reference",
+      "mode": "heartbeat"
+    },
+    {
+      "id": "bms",
+      "name": "Batteries et BMS",
+      "role": "État de charge",
+      "software": "Modèle énergétique HALF",
+      "transport": "CAN ou UART · protocole privé",
+      "topic": "/battery_state",
+      "mode": "heartbeat"
+    },
+    {
+      "id": "drives",
+      "name": "Contrôleurs moteurs",
+      "role": "Traction et direction",
+      "software": "Cinématique HALF · modèle de puissance",
+      "transport": "CAN · dictionnaire à confirmer",
+      "topic": "/half/power",
+      "mode": "heartbeat"
+    },
+    {
+      "id": "upper",
+      "name": "Cônes UpperHALF",
+      "role": "Identité, état et puissance",
+      "software": "Émulateur half.sim/1",
+      "transport": "Basse tension + données à définir",
+      "topic": "/upper/state",
+      "mode": "equipment"
+    },
+    {
+      "id": "laser",
+      "name": "Lidar virtuel",
+      "role": "Distance à la paroi",
+      "software": "Simulateur de salle",
+      "transport": "Interface ROS 2 locale",
+      "topic": "/scan",
+      "mode": "simulation"
+    },
+    {
+      "id": "wired",
+      "name": "Commande filaire",
+      "role": "Priorité locale",
+      "software": "Entrée Twist simulée",
+      "transport": "USB ou Ethernet vers MCU",
+      "topic": "/wired/cmd_vel",
+      "mode": "input"
+    },
+    {
+      "id": "radio",
+      "name": "Radiocommande",
+      "role": "Reprise manuelle",
+      "software": "Entrée Twist simulée",
+      "transport": "2,4 GHz vers MCU",
+      "topic": "/radio/cmd_vel",
+      "mode": "input"
+    },
+    {
+      "id": "cutoff",
+      "name": "Arrêt physique",
+      "role": "Chaîne indépendante",
+      "software": "Hors logiciel",
+      "transport": "Câblage matériel hors simulation",
+      "topic": null,
+      "mode": "hardware"
+    },
+    {
+      "id": "camera",
+      "name": "Caméras et IMU",
+      "role": "Perception et suivi",
+      "software": "Pilotes à sélectionner",
+      "transport": "Bus capteurs à définir",
+      "topic": null,
+      "mode": "planned"
+    },
+    {
+      "id": "fleet",
+      "name": "Passerelle de flotte",
+      "role": "Supervision et missions",
+      "software": "Passerelle MQTT envisagée",
+      "transport": "Wi-Fi ou 4G · LoRa en option",
+      "topic": null,
+      "mode": "planned"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "relay",
+  "title": "Recharge d’une autre HALF",
+  "revision": 1,
+  "interface": "half-v20-4-point",
+  "tray_m": [
+    2.0,
+    1.0,
+    0.035
+  ],
+  "load_envelope_m": [
+    1.18,
+    0.68,
+    0.44
+  ],
+  "mass_kg": 30,
+  "center_of_mass_m": null,
+  "power_w": 400,
+  "standby_w": 4,
+  "data_protocol": "half.sim/1",
+  "capabilities": [
+    "share"
+  ],
+  "qualification": "simulation-only"
+}

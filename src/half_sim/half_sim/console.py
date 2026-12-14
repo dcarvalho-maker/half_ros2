@@ -17,8 +17,12 @@ from std_srvs.srv import Trigger
 from half_control.node import run
 from half_description.geometry import PROFILES
 from half_description.skin import triangles
-from half_description.model import model, read_module
+from half_description.model import model
 from .companion import CUES
+from .display import shapes
+from .equipment import catalog as equipment_catalog
+from .lab import valid_command
+from .systems import inventory
 
 
 def dimensions(p):
@@ -72,7 +76,7 @@ def handler(console, port):
                 if not isinstance(cmd, list) or not valid(cmd):
                     return self.send_error(400)
                 console.inputs.put_nowait((monotonic(), cmd))
-            except (TypeError, ValueError, OverflowError, Full):
+            except (TypeError, ValueError, OverflowError, RecursionError, Full):
                 return self.send_error(400)
             self.reply(b'{}')
     return Handler
@@ -81,6 +85,8 @@ def handler(console, port):
 def valid(cmd):
     if cmd == ['reset']:
         return True
+    if len(cmd) == 2 and cmd[0] == 'lab':
+        return valid_command(cmd[1])
     if len(cmd) == 2 and cmd[0] == 'cue':
         return isinstance(cmd[1], str) and cmd[1] in CUES
     if (len(cmd) == 4 and cmd[0] == 'drive') or (len(cmd) == 2 and cmd[0] == 'lift'):
@@ -95,20 +101,24 @@ class Console(Node):
         port = self.declare_parameter('port', 8848).value
         key = self.declare_parameter('profile', 'v20').value
         source = self.declare_parameter('upper', 'default').value
-        module = None if source == 'default' else read_module(source)
+        modules, _ = equipment_catalog(get_package_share_path('half_description')/'modules', source)
+        equipment = {k: dict(id=k, title=m.get('title', k), task=m['capabilities'][0],
+                             watts=m.get('power_w'), mass=m.get('mass_kg'),
+                             thickness=m['tray_m'][2], shapes=shapes(m)) for k, m in modules.items()}
         catalog = {k: dict(name=p.title, wheels=len(p.wheels), lift=p.lift, family=p.family,
                            width=p.track, span=p.span, radius=p.radius, upper=p.upper,
                            arms=dimensions(p),
-                           xml=model(p, module if key == k else None))
+                           xml=model(p))
                    for k, p in PROFILES.items()}
-        if module:
-            catalog[key]['upper'] = module['id']
-        self.pages = {'/profiles': (json.dumps(dict(current=key, models=catalog, plate=list(triangles()))).encode(), 'application/json')}
+        metadata = dict(current=key, models=catalog, equipment=equipment, devices=inventory(),
+                        plate=list(triangles()))
+        self.pages = {'/profiles': (json.dumps(metadata).encode(), 'application/json')}
         for path in root.iterdir():
             if path.suffix in ('.js', '.html', '.css', '.txt'):
                 mime = {'.js': 'text/javascript', '.html': 'text/html',
                         '.css': 'text/css', '.txt': 'text/plain'}[path.suffix]
-                self.pages['/' if path.name == 'index.html' else '/'+path.name] = (path.read_bytes(), mime+'; charset=utf-8')
+                url = '/' if path.name == 'index.html' else '/'+path.name
+                self.pages[url] = (path.read_bytes(), mime+'; charset=utf-8')
         self.state = {}
         self.last = 0.
         self.inputs = Queue(10)
@@ -117,6 +127,10 @@ class Console(Node):
         self.create_subscription(LaserScan, 'scan', lambda m: self.state.update(scan=list(m.ranges)), 1)
         self.create_subscription(String, 'companion/state', lambda m: self.state.update(cue=json.loads(m.data)), 1)
         self.create_subscription(String, 'half/status', lambda m: self.state.update(status=m.data), 1)
+        self.lab = self.create_publisher(String, 'half/lab', 5)
+        for topic, field in [('upper/state', 'upper'), ('half/power', 'power'), ('half/io/state', 'io'),
+                             ('half/lab_result', 'result')]:
+            self.create_subscription(String, topic, lambda m, f=field: self.packet(f, m), 5)
         self.drive = self.create_publisher(Twist, 'cmd_vel', 1)
         self.height = self.create_publisher(Float64, 'deck_target', 1)
         self.cue = self.create_publisher(String, 'companion/event', 1)
@@ -125,6 +139,14 @@ class Console(Node):
         self.server = ThreadingHTTPServer(('127.0.0.1', port), handler(self, port))
         Thread(target=self.server.serve_forever, daemon=True).start()
         self.get_logger().info(f'Open http://127.0.0.1:{port}/')
+
+    def packet(self, field, msg):
+        try:
+            data = json.loads(msg.data)
+            if isinstance(data, dict):
+                self.state[field] = data
+        except (ValueError, RecursionError):
+            return
 
     def joints(self, msg):
         self.state['joints'] = dict(zip(msg.name, msg.position))
@@ -152,6 +174,8 @@ class Console(Node):
                 self.cue.publish(String(data=cmd[1]))
             elif cmd[0] == 'reset':
                 self.reset.call_async(Trigger.Request())
+            elif cmd[0] == 'lab':
+                self.lab.publish(String(data=json.dumps(cmd[1], allow_nan=False)))
 
     def destroy_node(self):
         self.server.shutdown()

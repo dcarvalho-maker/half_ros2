@@ -1,0 +1,25 @@
+{
+  "id": "reserve",
+  "title": "Batterie auxiliaire",
+  "revision": 1,
+  "interface": "half-v20-4-point",
+  "tray_m": [
+    2.0,
+    1.0,
+    0.035
+  ],
+  "load_envelope_m": [
+    1.34,
+    0.74,
+    0.34
+  ],
+  "mass_kg": 36,
+  "center_of_mass_m": null,
+  "power_w": 8,
+  "standby_w": 3,
+  "data_protocol": "half.sim/1",
+  "capabilities": [
+    "extend"
+  ],
+  "qualification": "simulation-only"
+}

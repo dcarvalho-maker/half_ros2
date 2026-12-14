@@ -1,13 +1,14 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HALF · ROS 2</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"></head>
+<title>HALF · ROS 2 · Laboratoire</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lab.css"></head>
 <body>
 <header><strong>half<span>.</span></strong><b>ROS 2</b><span>Laboratoire de mobilité</span><div id="live">Connexion…</div></header>
 <main><section>
 <div id="stage"></div>
-<div class="overlay"><div id="meta"></div><h1 id="title"></h1></div>
+<div class="overlay"><div id="meta"></div><h1 id="title"></h1><div id="trayTitle"></div></div>
 <div class="views"><button id="orbit">3D</button><button id="top">Dessus</button><button id="side">Profil</button><button id="detail">Roue</button><button id="arms" aria-pressed="false">Bras</button></div>
 <div class="hud"><span id="pose"></span><span id="range"></span></div>
+<div id="liveBar" hidden><span id="briefWh"></span><span id="briefW"></span><span id="briefTask"></span></div>
 </section>
 <aside>
 <label for="model">Géométrie</label><select id="model"></select><p id="spec"></p>
@@ -26,6 +27,10 @@
 <p>À angles constants, hors collisions. Cette étude ne modifie pas les commandes ROS.</p>
 </div></div>
 <div id="preview" hidden><label>Aperçu statique</label><p>Pour piloter ce modèle, relancer la simulation avec ce profil.</p><code id="launch"></code><button id="back">Retour au direct</button></div>
+<div id="lab">
+<nav aria-label="Laboratoire"><button data-page="pilot" aria-pressed="true">Piloter</button><button data-page="upper">UpperHALF</button><button data-page="energy">Énergie</button><button data-page="system">Système</button></nav>
+<div id="notice" role="status" hidden></div>
+<div id="incident" role="alert" hidden><div id="cause"></div><div class="row"><button id="swapNow" hidden>Remplacer à 100 %</button><button id="recover">Réarmer</button></div></div>
 <div id="pilot">
 <div class="strip"><label>Pilotage</label><span id="state"></span></div>
 <div id="drive"><button data-cmd="0.5,0,0.12">↶ Courbe</button><button data-cmd=".7,0,0">B ↑</button><button data-cmd="0.5,0,-0.12">Courbe ↷</button>
@@ -38,5 +43,65 @@
 <div class="strip"><canvas width="186" height="76" id="eyes"></canvas><div id="emotion"></div></div>
 <div class="social"><button data-cue="hello">Salut</button><button data-cue="confirm">Doute</button><button data-cue="pack.wait">Attente</button><button data-cue="pack.reunited">Retrouvailles</button><button data-cue="pack.rest">Repos</button><button data-cue="done">Réussite</button></div>
 </div>
-</aside></main><footer>Simulation cinématique · A et B désignent les deux extrémités. Glisser pour tourner, molette pour zoomer.</footer>
+<div id="upper" hidden>
+  <div class="strip"><label for="module">Équipement</label><span id="phase" class="flag"></span></div>
+  <div id="otherProfile" hidden><p>Le banc à quatre cônes utilise la mule V20. Relancez la simulation avec le profil v20 pour accoupler un module.</p></div>
+  <div id="bay">
+    <select id="module"></select>
+    <p id="moduleInfo"></p>
+    <div class="row"><button id="dock" class="primary">Accoupler</button><button id="undock">Déposer</button><button id="cones" aria-pressed="false">Cônes</button></div>
+    <button id="home" hidden>Recentrer à la station</button>
+    <p id="instructions"></p>
+    <div id="tour">
+      <div class="strip"><label>Mission froid</label><span id="tourPhase"></span></div>
+      <p id="tourInfo">Prise du caisson, refroidissement, aller-retour sur 1 m et dépose.</p>
+      <div id="tourActions" class="row"><button id="tripA">Départ côté A</button><button id="tripB">Départ côté B</button></div>
+    </div>
+    <div class="strip"><label>Contacts et verrous</label><span id="locks"></span></div>
+    <div id="feet" aria-label="Retour individuel des quatre cônes"></div>
+    <div class="row stats"><div>Données<strong id="data"></strong></div><div>Alimentation<strong id="supply"></strong></div></div>
+    <div id="scenario">
+      <div class="strip"><label>Scénario</label><span id="jobStatus"></span></div>
+      <div id="reading"></div>
+      <div class="row" id="manualTask"><button class="primary" id="start"></button><button id="end">Interrompre</button></div>
+    </div>
+    <details id="testUpper"><summary>Tester une panne</summary><div class="row"><select id="upperFault" aria-label="Panne du module"></select><button id="injectUpper">Simuler</button></div></details>
+  </div>
+</div>
+<div id="energy" hidden>
+  <div class="strip"><label>Énergie restante</label><output id="soc"></output></div>
+  <div id="cells"></div>
+  <div class="strip"><span id="capacity"></span><span id="battery"></span></div>
+  <div id="flows"></div>
+  <div class="strip total"><span>Prélèvement net</span><strong id="draw"></strong></div>
+  <p id="work"></p>
+  <div class="strip"><label>Motorisation</label><span id="gear"></span></div>
+  <table><thead><tr><th>Arbre</th><th>tr/min</th><th>N·m</th><th>W</th><th>°C</th></tr></thead><tbody id="motors"></tbody></table>
+  <p id="rated"></p>
+  <details id="setupBank"><summary>Cartouches et échange</summary>
+    <div class="row"><label>Nombre<select id="quantity"></select></label><label>Capacité<select id="family"><option value="1000">1 kWh</option><option value="1300">1,3 kWh</option></select></label>
+    <label>Charge %<input type="number" min="0" max="100" step="1" value="80" id="percent"></label></div>
+    <div class="row"><button id="bank">Configurer le lot</button><button id="swap">Échanger une</button></div><p id="bankHelp"></p>
+  </details>
+  <details id="loadSetup"><summary>Charge et pente</summary>
+    <div class="row"><label>Ajout en kg<input type="number" id="payload" value="0" min="0" max="1000"></label>
+    <label>Pente en %<input type="number" id="grade" value="0" min="0" max="30" step="0.5"></label><button id="conditions">Appliquer</button></div>
+    <p>Résistance en montée dans les deux sens. Valeurs d’essai, hors dimensionnement.</p>
+  </details>
+  <details id="testEnergy"><summary>Tester les limites</summary><div class="row"><button id="low">Mise en réserve</button><button id="heat">Surchauffe</button></div></details>
+</div>
+<div id="system" hidden>
+  <div class="strip"><label>Chaîne de commande</label><span class="flag" id="source"></span></div>
+  <p>Les liaisons et le contrôleur sont virtuels. Sélectionnez un composant pour voir son rôle et son protocole.</p>
+  <div id="links"></div>
+  <div id="device">
+    <label id="deviceName"></label><p id="deviceRole"></p>
+    <dl id="detailList"></dl>
+    <button id="outage">Simuler une perte de liaison</button>
+  </div>
+  <details><summary>Autres équipements et interfaces</summary><div id="optional"></div></details>
+</div>
+<div id="shortcuts" hidden><button id="towardA" data-cmd="-.7,0,0">A ↓</button><button id="abort">Stop</button><button id="towardB" data-cmd=".7,0,0">B ↑</button></div>
+</div>
+</aside></main><footer>Simulation uniquement · Les puissances et températures sont des estimations. Glisser pour tourner, molette pour zoomer.</footer>
 <script type="module" src="app.js"></script></body></html>

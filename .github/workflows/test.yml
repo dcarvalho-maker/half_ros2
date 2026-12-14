@@ -17,7 +17,8 @@ jobs:
           apt-get update -qq
           apt-get install -y --no-install-recommends python3-pytest python3-colcon-common-extensions \
             ros-jazzy-robot-state-publisher ros-jazzy-tf2-ros-py ros-jazzy-ros2-control \
-            ros-jazzy-forward-command-controller ros-jazzy-joint-state-broadcaster
+            ros-jazzy-forward-command-controller ros-jazzy-joint-state-broadcaster \
+            ros-jazzy-diagnostic-msgs ros-jazzy-visualization-msgs
       - name: Build, test and drive
         run: |
           source /opt/ros/jazzy/setup.bash
@@ -25,6 +26,7 @@ jobs:
           source install/setup.bash
           python3 -m pytest -q src/half_sim/test
           python3 scripts/smoke.py
+          python3 scripts/exchange_test.py
       - name: Check mock hardware
         run: |
           source /opt/ros/jazzy/setup.bash

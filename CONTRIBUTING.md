@@ -3,7 +3,7 @@
 Pick one reproducible experiment. Open an [issue](https://github.com/dcarvalho-maker/half_ros2/issues/new) in English or French with the profile, ROS distribution, starting state, command, expected result and observed result. Use SI units. Attach a minimal trace or screenshot without personal data.
 
 1. Fork the repository, create a branch and reproduce the behavior in simulation.
-2. Keep changes in the package that owns the contract. A new module can start as a copy of [cargo.json](src/half_description/modules/cargo.json). A new motion planner should publish to the gated mission channel.
+2. Keep changes in the package that owns the contract. For a passive tray start with [cargo.json](src/half_description/modules/cargo.json). For a powered device try the [external scale](docs/UPPERHALF.md#build-an-independent-module). A new motion planner should publish to the gated mission channel.
 3. Add a test and run the [build and smoke checks](README.md#check-a-change). Include a command that another contributor can run.
 4. Open a pull request. Identify assumptions and unresolved physical risks. State which checks actually ran.
 

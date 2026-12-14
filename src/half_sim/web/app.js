@@ -1,12 +1,15 @@
 import * as T from './three.module.js'
 import {frameYeux, jouerSon, YEUX, SONS} from './companion.js'
+import {laboratory} from './lab.js'
+import {trayView} from './tray.js'
 
 const $ = id => document.getElementById(id)
-const {current, models, plate} = await fetch('/profiles').then(r=>r.json())
+const {current, models, plate, equipment, devices} = await fetch('/profiles').then(r=>r.json())
 const input = (...command) => fetch('/input', {
   method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(command)
 })
 const container = $('stage'), scene = new T.Scene()
+const tray = trayView(scene,equipment)
 const renderer = new T.WebGLRenderer({antialias:true,alpha:true})
 renderer.setPixelRatio(Math.min(devicePixelRatio,2))
 renderer.shadowMap.enabled=true
@@ -80,6 +83,7 @@ function build(key){
     if(axis) joints[j.getAttribute('name')]={child,axis:new T.Vector3(...v(axis.getAttribute('xyz'))),type:j.getAttribute('type'),source:j.querySelector('mimic')?.getAttribute('joint')}
   }
   robot=groups.base_link
+  if(key===current&&key==='v20')tray.attach(robot)
   for(const end of ['A','B']){
     const c=document.createElement('canvas')
     c.width=c.height=160
@@ -95,7 +99,10 @@ function build(key){
   $('meta').textContent=key.toUpperCase()+'   /   '+p.wheels+' roues   /   '+p.family
   $('title').textContent=p.name.split(' · ')[0]
   $('spec').textContent=(p.wheels===4?'Pivots ':'Essieux ')+Math.round(p.span*1000)+' mm · Ø '+Math.round(p.radius*2000)+' mm · '+(p.upper==='none'?'base nue':p.upper)
-  $('pilot').hidden=key!==current
+  $('spec').dataset.base=$('spec').textContent
+  $('lab').hidden=key!==current
+  $('liveBar').hidden=key!==current
+  $('trayTitle').hidden=key!==current
   $('preview').hidden=key===current
   $('launch').textContent='ros2 launch half_sim sim.launch.py web:=true profile:='+key
   $('lift').min=p.lift[0]*1000;$('lift').max=p.lift[1]*1000;$('lift').disabled=p.lift[0]===p.lift[1]
@@ -108,15 +115,18 @@ function build(key){
     }
     if(y)el.textContent=p.family==='swing4'?(y>0?'← Latéral':'Latéral →'):(y>0?'↖ Crabe':'Crabe ↗')
     el.disabled=(p.wheels===3&&(!!y||!x)) || (p.family==='swing4'&&!!x&&(!!y||!!w)) || (key==='v34'&&(!x||!!y))
+    el.dataset.available=String(!el.disabled)
   })
   $('arms').hidden=!Object.keys(p.arms).length
   $('orbit').click()
+  if(key===current)lab.select('pilot')
 }
 for(const [id,p] of Object.entries(models)) $('model').add(new Option(id.toUpperCase()+'  ·  '+p.name+(id===current?'  • ROS':''),id))
 $('model').onchange=e=>{release();build(e.target.value)}
 $('back').onclick=()=>build(current)
 for(const [id,az,el,z] of [['orbit',-.94,.54,1],['top',-1.57,1.57,1],['side',-Math.PI/2,.12,1],['detail',-1.32,.19,.42]]){
   $(id).onclick=()=>{
+    $('cones').setAttribute('aria-pressed','false')
     inspectArms(false)
     angles=[az,el];zoom=z
     const p=models[active]
@@ -158,10 +168,12 @@ function actualArm(){
   $('actual').textContent='Entraxe '+mm(a.length)+' mm · Angle '+(q*180/Math.PI).toFixed(1).replace('.',',')+'° · Portée au sol '+mm(a.reach*Math.cos(q)+a.dz*Math.sin(q))+' mm · Déport '+mm(a.offset,0)+' mm'
 }
 $('arms').onclick=()=>{
+  $('cones').setAttribute('aria-pressed','false')
   if(!$('measure').hidden){$('orbit').click();return}
   angles=[-1.11,.68];zoom=1.07
   targets.set(0,0,models[active].radius)
   inspectArms(true)
+  lab.select('pilot')
 }
 $('length').oninput=()=>{
   const a=models[active].arms
@@ -194,6 +206,13 @@ function release(){
   if(held){clearInterval(held);held=null;input('drive',0,0,0)}
   document.querySelectorAll('.on').forEach(el=>el.classList.remove('on'))
 }
+function inspect(show){
+  if(!show){$('orbit').click();return}
+  inspectArms(false)
+  $('cones').setAttribute('aria-pressed','true')
+  angles=[-.94,.37];zoom=1.16
+  targets.set(0,0,1.04)
+}
 for(const b of document.querySelectorAll('[data-cmd]')){
   function press(){
     release()
@@ -208,7 +227,7 @@ for(const b of document.querySelectorAll('[data-cmd]')){
 }
 window.onblur=release
 document.onvisibilitychange=release
-$('stop').onclick=()=>{release();input('drive',0,0,0)}
+const lab=laboratory({current,equipment,devices,input,release,inspect})
 $('reset').onclick=()=>{release();input('reset')}
 $('lift').oninput=e=>input('lift',+e.target.value/1000)
 $('sound').onclick=async()=>{
@@ -232,11 +251,16 @@ function drawEyes(t){
 function frame(t){
   const p=models[active], [az,el]=angles
   const direct=active===current
-  const r=Math.max(p.span+2*p.radius,1.95)*1.78*zoom/Math.min(1,camera.aspect*.90)
-  camera.position.set(r*Math.cos(el)*Math.cos(az),r*Math.cos(el)*Math.sin(az),r*Math.sin(el)).add(targets)
-  camera.lookAt(targets)
+  const exploded=$('cones').getAttribute('aria-pressed')==='true'
+  const carrying=direct&&state.upper?.tray&&!exploded&&$('measure').hidden&&zoom>=.9
+  const r=Math.max(p.span+2*p.radius,1.95)*1.78*zoom*(carrying?1.13:1)/Math.min(1,camera.aspect*.90)
+  const centre=targets.clone()
+  if(carrying)centre.z=.76
+  camera.position.set(r*Math.cos(el)*Math.cos(az),r*Math.cos(el)*Math.sin(az),r*Math.sin(el)).add(centre)
+  camera.lookAt(centre)
   const [x,y,a]=direct&&state.pose||[0,0,0]
   grid.position.set(-x,-y,0);robot.rotation.z=a
+  tray.update(direct?state.upper:null,[x,y],exploded,!$('measure').hidden)
   for(const [name,j] of Object.entries(joints)){
     const pos=direct&&state.joints?.[j.source||name]||0
     if(j.type==='prismatic')j.child.position.z=pos
@@ -252,7 +276,7 @@ async function poll(){
     if(!state.live)throw Error()
     const live=active===current
     $('live').textContent=live?'Simulation en direct':'Aperçu URDF'
-    $('state').textContent=state.status
+    if(live)lab.update(state)
     $('pose').textContent=live?'X '+state.pose[0].toFixed(2)+'   Y '+state.pose[1].toFixed(2)+' m':''
     $('speed').textContent=(3.6*Math.hypot(...state.speed.slice(0,2))).toFixed(1)+' km/h'
     $('range').textContent=live&&state.scan?'Lidar B  '+state.scan[180].toFixed(2)+' m':''
@@ -262,7 +286,7 @@ async function poll(){
       if(sound&&live&&state.cue.sound)jouerSon(sound,state.cue.sound,sound.destination,.33)
       sequence=state.cue.seq
     }
-  }catch{release();$('live').textContent='Hors connexion'}
+  }catch(err){release();$('live').textContent='Hors connexion';if(err instanceof TypeError)console.warn(err)}
   setTimeout(poll,65)
 }
 build(current);requestAnimationFrame(frame);poll()

@@ -1,0 +1,25 @@
+{
+  "id": "locker",
+  "title": "Casiers postaux",
+  "revision": 1,
+  "interface": "half-v20-4-point",
+  "tray_m": [
+    2.0,
+    1.0,
+    0.035
+  ],
+  "load_envelope_m": [
+    1.56,
+    0.78,
+    0.7
+  ],
+  "mass_kg": 48,
+  "center_of_mass_m": null,
+  "power_w": 45,
+  "standby_w": 5,
+  "data_protocol": "half.sim/1",
+  "capabilities": [
+    "deliver"
+  ],
+  "qualification": "simulation-only"
+}

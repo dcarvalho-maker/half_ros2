@@ -1,6 +1,6 @@
 [workspace]
 name = "half_ros2"
-version = "0.1.1"
+version = "0.2.0"
 channels = ["https://prefix.dev/robostack-jazzy", "conda-forge"]
 platforms = [{ name = "osx-arm64-macos-14-0", subdir = "osx-arm64", macos = "14.0" }]
 
@@ -29,3 +29,6 @@ cmd = "bash scripts/overlay.sh python -m pytest -q src/half_sim/test"
 
 [tasks.smoke]
 cmd = "bash scripts/overlay.sh python scripts/smoke.py"
+
+[tasks.exchange]
+cmd = "bash scripts/overlay.sh python scripts/exchange_test.py"

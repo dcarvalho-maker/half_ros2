@@ -19,6 +19,11 @@ Visualization Manager:
         Durability Policy: Transient Local
         Reliability Policy: Reliable
       Visual Enabled: true
+    - Class: rviz_default_plugins/MarkerArray
+      Enabled: true
+      Name: UpperHALF
+      Topic:
+        Value: /upper/markers
     - Class: rviz_default_plugins/LaserScan
       Enabled: true
       Name: Virtual scan

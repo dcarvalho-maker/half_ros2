@@ -24,7 +24,7 @@ def check():
     tf = Buffer()
     listener = TransformListener(tf, n)
     for name, cls in [('odom', Odometry), ('joint_states', JointState),
-                      ('scan', LaserScan), ('companion/state', String)]:
+                      ('scan', LaserScan), ('companion/state', String), ('half/io/state', String)]:
         n.create_subscription(cls, name, lambda m, k=name: data.update({k: m}), 5)
     cmd = n.create_publisher(Twist, 'cmd_vel', 1)
     lift = n.create_publisher(Float64, 'deck_target', 1)
@@ -38,7 +38,8 @@ def check():
                 raise RuntimeError(f'Timeout on line {predicate.__code__.co_firstlineno}. Seen {list(data)}')
             rclpy.spin_once(n, timeout_sec=.03)
 
-    wait(lambda: len(data) == 4 and cmd.get_subscription_count() and
+    wait(lambda: len(data) == 5 and json.loads(data['half/io/state'].data)['started'] and
+         cmd.get_subscription_count() and
          tf.can_transform('odom', 'upper_tray', rclpy.time.Time()) and
          tf.can_transform('odom', 'ag_wheel', rclpy.time.Time()), 24)
     assert len(data['joint_states'].name) == 17

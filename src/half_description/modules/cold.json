@@ -1,0 +1,25 @@
+{
+  "id": "cold",
+  "title": "Caisson froid",
+  "revision": 1,
+  "interface": "half-v20-4-point",
+  "tray_m": [
+    2.0,
+    1.0,
+    0.035
+  ],
+  "load_envelope_m": [
+    1.76,
+    0.85,
+    0.66
+  ],
+  "mass_kg": 65,
+  "center_of_mass_m": null,
+  "power_w": 180,
+  "standby_w": 8,
+  "data_protocol": "half.sim/1",
+  "capabilities": [
+    "cool"
+  ],
+  "qualification": "simulation-only"
+}

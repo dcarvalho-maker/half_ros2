@@ -1,0 +1,25 @@
+{
+  "id": "tools",
+  "title": "Servante",
+  "revision": 1,
+  "interface": "half-v20-4-point",
+  "tray_m": [
+    2.0,
+    1.0,
+    0.035
+  ],
+  "load_envelope_m": [
+    1.5,
+    0.74,
+    0.58
+  ],
+  "mass_kg": 75,
+  "center_of_mass_m": null,
+  "power_w": 38,
+  "standby_w": 5,
+  "data_protocol": "half.sim/1",
+  "capabilities": [
+    "inventory"
+  ],
+  "qualification": "simulation-only"
+}
