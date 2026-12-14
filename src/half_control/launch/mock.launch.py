@@ -9,7 +9,8 @@ def generate_launch_description():
     params = str(get_package_share_path('half_control')/'config/mock.yaml')
     return LaunchDescription([
         Node(package='robot_state_publisher', executable='robot_state_publisher',
-             parameters=[{'robot_description': model(mock=True)}]),
+             parameters=[{'robot_description': model(mock=True)}],
+             remappings=[('joint_states', 'half/display_states')]),
         Node(package='controller_manager', executable='ros2_control_node',
              parameters=[params], output='screen'),
         Node(package='controller_manager', executable='spawner',

@@ -41,7 +41,7 @@ def check():
     wait(lambda: len(data) == 4 and cmd.get_subscription_count() and
          tf.can_transform('odom', 'upper_tray', rclpy.time.Time()) and
          tf.can_transform('odom', 'ag_wheel', rclpy.time.Time()), 24)
-    assert len(data['joint_states'].name) == 9
+    assert len(data['joint_states'].name) == 17
     assert abs(data['scan'].ranges[180]-6.) < .01
     print('ROS graph, URDF, TF, scan and cargo ready', flush=True)
     event.publish(String(data='こんにちは'))
@@ -49,6 +49,9 @@ def check():
     assert data['odom'].pose.pose.position.x == 0.
     lift.publish(Float64(data=.02))
     wait(lambda: data['joint_states'].position[0] > .019)
+    feedback = dict(zip(data['joint_states'].name, data['joint_states'].position))
+    assert feedback['ag_suspension'] > .05
+    assert feedback['ag_suspension'] == -feedback['ag_level']
     move = Twist()
     move.linear.x = -.35
     cmd.publish(move)

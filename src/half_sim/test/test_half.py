@@ -17,8 +17,8 @@ def test_tree(p):
     links = {e.attrib['name'] for e in robot.findall('link')}
     assert len(links) == len(robot.findall('joint')) + 1
     assert links - {'base_link'} == {e.attrib['link'] for e in robot.findall('joint/child')}
-    assert set(p.joints) == {e.attrib['name'] for e in robot.findall('joint')
-                             if e.attrib['type'] != 'fixed'}
+    assert set(p.joints) | set(p.passive(0)) == {e.attrib['name'] for e in robot.findall('joint')
+                             if e.attrib['type'] != 'fixed' and e.find('mimic') is None}
     assert len([n for n in links if n.endswith('_wheel')]) == len(p.wheels)
     assert len([n for n in links if n.startswith('socket_')]) == len(p.mounts)
 
@@ -43,7 +43,7 @@ def test_rolling_constraints(p):
             old = drive.angles.copy()
             out = drive.step(cmd, .1, .02)
             u, v, w = out.twist
-            for i, c in enumerate(p.wheels):
+            for i, c in enumerate(p.wheels_at(drive.lift)):
                 a = drive.angles[i]
                 lo, hi = p.bounds(c)
                 assert lo-1e-8 <= a <= hi+1e-8
@@ -122,3 +122,59 @@ def test_description_and_mock():
         model(COMPACT, cargo)
     xml = ET.fromstring(model(mock=True))
     assert [j.attrib['name'] for j in xml.findall('ros2_control/joint')] == V20.joints
+
+
+@pytest.mark.parametrize('p', PROFILES.values(), ids=PROFILES)
+def test_rigid_arms(p):
+    for h in (p.lift[0], 0., p.lift[1]):
+        passive = p.passive(h)
+        for i, c in enumerate(p.wheels_at(h)):
+            arm = p.arm(i)
+            if not arm:
+                continue
+            angle = passive[c.name+'_suspension']
+            assert passive[c.name+'_level'] == -angle
+            dz = arm.delta[2]*cos(angle) - arm.reach*sin(angle)
+            assert abs(h+dz-arm.delta[2]) < 1e-8
+            assert isclose(hypot(arm.projection(h), dz), arm.length)
+            if c.trail:
+                assert isclose(c.trail, arm.origin[0]+arm.projection(h))
+            else:
+                assert isclose(hypot(c.x-arm.origin[0], c.y-arm.origin[1]), arm.projection(h))
+
+
+def test_design_reference_distances():
+    for i, c in enumerate(V20.wheels):
+        assert isclose(V20.arm(i).reach, .33028910, abs_tol=1e-7)
+        assert abs(c.offset) == .174
+    for name in ['v30', 'v31', 'v33']:
+        p = PROFILES[name]
+        for c, anchor in zip(p.wheels, p.pivots):
+            assert isclose(abs(c.y-anchor[1]), .240)
+    assert PROFILES['v32'].arm(0) is None
+    assert HALL.offset == .35
+    assert COMPACT.wheels[-1].trail == .335
+
+
+def test_v20_plate_mesh():
+    from half_description.skin import binary_stl, STATIONS, triangles
+    share = get_package_share_path('half_description')
+    assert (share/'meshes/v20_skin.stl').read_bytes() == binary_stl()
+    assert dict(STATIONS)[932] == 347
+    assert dict(STATIONS)[0] == 541.9
+    from collections import Counter
+    edges = Counter((a, b) for t in triangles() for a, b in zip(t, t[1:]+t[:1]))
+    assert all(n == 1 and edges[b, a] == 1 for (a, b), n in edges.items())
+
+
+def test_length_changes_vertical_travel():
+    from half_description.geometry import with_arm_length
+    short, long = [with_arm_length(V20, L) for L in (.25, .40)]
+    assert short.lift[1] < V20.lift[1] < long.lift[1]
+    assert long.lift[0] < V20.lift[0] < short.lift[0]
+    for p in (short, long):
+        assert p.pivots == V20.pivots
+        for h, ref in zip(p.lift, V20.lift):
+            assert isclose(p.arm(0).angle(h), V20.arm(0).angle(ref))
+    xml = ET.fromstring(model())
+    assert len(xml.findall('joint/mimic')) == 4

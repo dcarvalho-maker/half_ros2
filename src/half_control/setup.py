@@ -3,7 +3,7 @@ from setuptools import setup
 
 name = 'half_control'
 setup(
-    name=name, version='0.1.0', packages=[name],
+    name=name, version='0.1.1', packages=[name],
     description='HALF steering and command arbitration',
     maintainer='HALF maintainers',
     maintainer_email='226322189+dcarvalho-maker@users.noreply.github.com',

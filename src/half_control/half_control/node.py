@@ -72,11 +72,32 @@ class Controller(Node):
         raise NotImplementedError
 
 
+def add_passive(profile, msg):
+    """Expand actual lift feedback for TF without adding motor commands."""
+    if 'deck_lift' not in msg.name:
+        return msg
+    i = msg.name.index('deck_lift')
+    lift = msg.position[i]
+    pos = profile.passive(lift)
+    if msg.velocity:
+        vel = msg.velocity[i]
+        after = profile.passive(lift+vel*1e-6)
+        msg.velocity.extend((after[k]-x)*1e6 for k, x in pos.items())
+    if msg.effort:
+        msg.effort.extend([0.]*len(pos))
+    msg.name.extend(pos.keys())
+    msg.position.extend(pos.values())
+    return msg
+
+
 class Bench(Controller):
     def __init__(self):
         super().__init__()
         if self.profile != V20:
             raise ValueError('The mock controller YAML is specific to V20')
+        self.display = self.create_publisher(JointState, 'half/display_states', 5)
+        self.create_subscription(JointState, 'joint_states',
+                                 lambda msg: self.display.publish(add_passive(V20, msg)), 5)
         self.position = self.create_publisher(Float64MultiArray, 'position_group/commands', 1)
         self.velocity = self.create_publisher(Float64MultiArray, 'velocity_group/commands', 1)
 

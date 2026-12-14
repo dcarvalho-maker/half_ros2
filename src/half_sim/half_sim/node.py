@@ -11,7 +11,7 @@ from std_srvs.srv import Trigger
 from tf2_ros import TransformBroadcaster
 
 from half_control.kinematics import STOP
-from half_control.node import Controller, run
+from half_control.node import Controller, add_passive, run
 from .companion import Companion
 from .world import STEP, advance, scan
 
@@ -50,7 +50,7 @@ class Simulator(Controller):
         else:
             self.pose = pose
             self.roll = self.drive.roll.copy()
-        self.joints.publish(msg)
+        self.joints.publish(add_passive(self.profile, msg))
         x, y, yaw = self.pose
         odom = Odometry()
         odom.header.stamp = msg.header.stamp

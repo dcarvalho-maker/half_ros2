@@ -16,8 +16,21 @@ from std_srvs.srv import Trigger
 
 from half_control.node import run
 from half_description.geometry import PROFILES
+from half_description.skin import triangles
 from half_description.model import model, read_module
 from .companion import CUES
+
+
+def dimensions(p):
+    if p.family == 'steer4':
+        arm = p.arm(0)
+        return dict(length=arm.length, reach=arm.reach, dz=arm.delta[2],
+                    limits=[arm.angle(x) for x in p.lift], offset=p.offset)
+    if p.family == 'swing4':
+        return dict(swing=p.offset)
+    if p.offset:
+        return dict(front=p.track/2-abs(p.pivots[0][1]) if p.pivots else 0., trail=p.offset)
+    return {}
 
 
 def handler(console, port):
@@ -85,11 +98,12 @@ class Console(Node):
         module = None if source == 'default' else read_module(source)
         catalog = {k: dict(name=p.title, wheels=len(p.wheels), lift=p.lift, family=p.family,
                            width=p.track, span=p.span, radius=p.radius, upper=p.upper,
+                           arms=dimensions(p),
                            xml=model(p, module if key == k else None))
                    for k, p in PROFILES.items()}
         if module:
             catalog[key]['upper'] = module['id']
-        self.pages = {'/profiles': (json.dumps(dict(current=key, models=catalog)).encode(), 'application/json')}
+        self.pages = {'/profiles': (json.dumps(dict(current=key, models=catalog, plate=list(triangles()))).encode(), 'application/json')}
         for path in root.iterdir():
             if path.suffix in ('.js', '.html', '.css', '.txt'):
                 mime = {'.js': 'text/javascript', '.html': 'text/html',

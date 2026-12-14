@@ -33,12 +33,12 @@ def angle_for(vx, vy, current, bounds):
     return min(valid, key=lambda x: abs(current-x), default=None)
 
 
-def trike_angle(p, curvature):
+def trike_angle(p, curvature, trail):
     # k = sin(delta) / ((span-trail) cos(delta) + trail)
     lo, hi = 0., min(pi/2, p.limit)
     for _ in range(35):
         d = (lo+hi)/2
-        if sin(d) < abs(curvature)*((p.span-p.offset)*cos(d) + p.offset):
+        if sin(d) < abs(curvature)*((p.span-p.offset)*cos(d) + trail):
             lo = d
         else:
             hi = d
@@ -69,6 +69,7 @@ class Drive:
         old_lift = self.lift
         if not halted and isfinite(target_lift):
             self.lift = slew(self.lift, clamp(target_lift, *p.lift), LIFT_RATE*dt)
+        wheels = p.wheels_at(self.lift)
         status = 'halted' if halted else 'idle'
         if max(abs(u), abs(v), abs(w)) < EPS:
             u, v, w = STOP
@@ -81,22 +82,23 @@ class Drive:
                 else:
                     # At the fixed pair lateral velocity is zero. Steering the
                     # trailing arm itself changes yaw, even with no wheel slip.
-                    d = trike_angle(p, w/u)
+                    trail = wheels[-1].trail
+                    d = trike_angle(p, w/u, trail)
                     arm = p.span - p.offset
                     angle = slew(previous[-1], d, STEER_RATE*dt)
                     rate = (angle-previous[-1])/dt
-                    yaw = (u*sin(angle)-p.offset*rate)/(arm*cos(angle)+p.offset)
+                    yaw = (u*sin(angle)-trail*rate)/(arm*cos(angle)+trail)
                     scale = max(1., abs(yaw)/(pi/4))
                     u /= scale
                     angle = previous[-1] + rate/scale*dt
                     self.angles[-1] = angle
-                    w = (u*sin(angle)-p.offset*(angle-previous[-1])/dt)/(arm*cos(angle)+p.offset)
+                    w = (u*sin(angle)-trail*(angle-previous[-1])/dt)/(arm*cos(angle)+trail)
                     v = -p.axle_x*w
                     if abs(w-bound(requested)[2]) > 1e-5:
                         status = 'curvature_limited'
             else:
                 aims = [angle_for(u-w*c.y, v+w*c.x, a, p.bounds(c))
-                        for c, a in zip(p.wheels, previous)]
+                        for c, a in zip(wheels, previous)]
                 if None in aims:
                     u, v, w = STOP
                     status = 'infeasible'
@@ -107,14 +109,14 @@ class Drive:
                         status = 'aligning'
         rates = [(a-b)/dt for a, b in zip(self.angles, previous)]
         rolls = []
-        for i, c in enumerate(p.wheels):
+        for i, c in enumerate(wheels):
             a = self.angles[i]
             speed = (u-w*c.y)*cos(a) + (v+w*c.x)*sin(a) - c.offset*(w+rates[i])
             rolls.append(speed/p.radius)
             self.roll[i] += rolls[-1]*dt
         pos = [self.lift] if p.lift != (0, 0) else []
         vel = [(self.lift-old_lift)/dt] if pos else []
-        for i, c in enumerate(p.wheels):
+        for i, c in enumerate(wheels):
             if c.steer:
                 pos.append(self.angles[i])
                 vel.append(rates[i])

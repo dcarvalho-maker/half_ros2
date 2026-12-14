@@ -6,7 +6,7 @@
 
 ![HALF V20 running in the local ROS 2 console](docs/mule.jpg)
 
-**Simulation preview 0.1.0** · ROS 2 Jazzy · Apache-2.0 · No hardware driver. Geometry comes from the HALF design studies. Wheel contact, loading, power, brakes and safety functions have no physical validation here. Keep this workspace on a separate ROS domain from machinery.
+**Simulation preview 0.1.1** · ROS 2 Jazzy · Apache-2.0 · No hardware driver. Geometry comes from the HALF design studies. Wheel contact, loading, power, brakes and safety functions have no physical validation here. Keep this workspace on a separate ROS domain from machinery.
 
 ## First drive on Ubuntu 24.04
 

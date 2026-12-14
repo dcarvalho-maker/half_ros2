@@ -13,6 +13,8 @@ from sensor_msgs.msg import JointState
 rclpy.init()
 node = rclpy.create_node('mock_test')
 frames = []
+display = []
+node.create_subscription(JointState, 'half/display_states', display.append, 5)
 sub = node.create_subscription(JointState, 'joint_states', frames.append, 5)
 pub = node.create_publisher(Twist, 'cmd_vel', 1)
 cmd = Twist()
@@ -24,10 +26,10 @@ try:
     while time.monotonic() < end:
         pub.publish(cmd)
         rclpy.spin_once(node, timeout_sec=.08)
-        if frames:
+        if frames and display and 'ag_suspension' in display[-1].name:
             speeds = dict(zip(frames[-1].name, frames[-1].velocity))
             if all(speeds.get(k+'_roll', 0) > 1 for k in ('ag', 'ad', 'bg', 'bd')):
-                print('Four mock wheel velocities confirmed')
+                print('Four mock wheel velocities and suspension feedback confirmed')
                 break
     else:
         raise RuntimeError('Missing wheel velocity feedback')

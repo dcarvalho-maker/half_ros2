@@ -26,61 +26,45 @@
   <material name="teal">
     <color rgba="0.13 0.62 0.56 1" />
   </material>
-  <link name="base_link">
-    <visual>
-      <origin xyz="-0.85085 0.429 0.37748" rpy="0 0 2.08239414" />
-      <geometry>
-        <box size="0.330289101 0.065 0.075" />
-      </geometry>
-      <material name="steel" />
-    </visual>
-    <visual>
-      <origin xyz="-0.85085 -0.429 0.37748" rpy="0 0 -2.08239414" />
-      <geometry>
-        <box size="0.330289101 0.065 0.075" />
-      </geometry>
-      <material name="steel" />
-    </visual>
-    <visual>
-      <origin xyz="0.85085 0.429 0.37748" rpy="0 0 1.05919851" />
-      <geometry>
-        <box size="0.330289101 0.065 0.075" />
-      </geometry>
-      <material name="steel" />
-    </visual>
-    <visual>
-      <origin xyz="0.85085 -0.429 0.37748" rpy="0 0 -1.05919851" />
-      <geometry>
-        <box size="0.330289101 0.065 0.075" />
-      </geometry>
-      <material name="steel" />
-    </visual>
-  </link>
+  <link name="base_link" />
   <link name="deck">
     <collision>
       <origin xyz="0 0 0.38956" rpy="0 0 0" />
       <geometry>
-        <box size="2.24 1.0838 0.255" />
+        <box size="2.24 0.715308 0.255" />
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="0 0 0.38956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.87 1.0838 0.255" />
       </geometry>
     </collision>
     <visual>
       <origin xyz="0 0 0.38956" rpy="0 0 0" />
       <geometry>
-        <box size="2.192 1.0438 0.175" />
+        <box size="2.155 0.43 0.175" />
+      </geometry>
+      <material name="black" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0.38956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.736 0.9998 0.175" />
       </geometry>
       <material name="black" />
     </visual>
     <visual>
       <origin xyz="0 0 0.49706" rpy="0 0 0" />
       <geometry>
-        <box size="2.24 1.0838 0.04" />
+        <mesh filename="package://half_description/meshes/v20_skin.stl" scale="1 1 1" />
       </geometry>
       <material name="carbon" />
     </visual>
     <visual>
       <origin xyz="0 0 0.28206" rpy="0 0 0" />
       <geometry>
-        <box size="2.24 1.0838 0.04" />
+        <mesh filename="package://half_description/meshes/v20_skin.stl" scale="1 1 1" />
       </geometry>
       <material name="carbon" />
     </visual>
@@ -183,14 +167,14 @@
       <material name="gold" />
     </visual>
     <visual>
-      <origin xyz="-1.1 -0.249274 0.38956" rpy="0 0 0" />
+      <origin xyz="-1.1 -0.16257 0.38956" rpy="0 0 0" />
       <geometry>
         <box size="0.044 0.08 0.08" />
       </geometry>
       <material name="white" />
     </visual>
     <visual>
-      <origin xyz="1.1 -0.249274 0.38956" rpy="0 0 0" />
+      <origin xyz="1.1 -0.16257 0.38956" rpy="0 0 0" />
       <geometry>
         <box size="0.044 0.08 0.08" />
       </geometry>
@@ -295,14 +279,14 @@
       <material name="gold" />
     </visual>
     <visual>
-      <origin xyz="-1.1 0.249274 0.38956" rpy="0 0 0" />
+      <origin xyz="-1.1 0.16257 0.38956" rpy="0 0 0" />
       <geometry>
         <box size="0.044 0.08 0.08" />
       </geometry>
       <material name="white" />
     </visual>
     <visual>
-      <origin xyz="1.1 0.249274 0.38956" rpy="0 0 0" />
+      <origin xyz="1.1 0.16257 0.38956" rpy="0 0 0" />
       <geometry>
         <box size="0.044 0.08 0.08" />
       </geometry>
@@ -316,6 +300,76 @@
     <axis xyz="0 0 1" />
     <limit effort="0" velocity="0.05" lower="-0.1" upper="0.1" />
   </joint>
+  <link name="ag_arm">
+    <visual>
+      <origin xyz="-0.08085 0.144 0.00156" rpy="0 -0.00944598898 2.08239414" />
+      <geometry>
+        <box size="0.330303836 0.12 0.06" />
+      </geometry>
+      <material name="alloy" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.048" length="0.103" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+  </link>
+  <joint name="ag_suspension" type="revolute">
+    <parent link="deck" />
+    <child link="ag_arm" />
+    <origin xyz="-0.77 0.285 0.39306" />
+    <axis xyz="-0.871963378 -0.489571105 0" />
+    <limit effort="0" velocity="1.0" lower="-0.30805918105058405" upper="0.3071287854073941" />
+  </joint>
+  <link name="ag_return">
+    <visual>
+      <origin xyz="-0.08085 0.144 0.00156" rpy="0 -0.00944598898 2.08239414" />
+      <geometry>
+        <box size="0.330303836 0.025 0.022" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.016" length="0.029" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-0.1617 0.288 0.00312" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.016" length="0.029" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+  </link>
+  <joint name="ag_parallel" type="revolute">
+    <parent link="deck" />
+    <child link="ag_return" />
+    <origin xyz="-0.77 0.285 0.33556" />
+    <axis xyz="-0.871963378 -0.489571105 0" />
+    <limit effort="0" velocity="1.0" lower="-0.30805918105058405" upper="0.3071287854073941" />
+    <mimic joint="ag_suspension" multiplier="1" offset="0" />
+  </joint>
+  <link name="ag_carrier">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.034" length="0.108" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+  </link>
+  <joint name="ag_level" type="revolute">
+    <parent link="ag_arm" />
+    <child link="ag_carrier" />
+    <origin xyz="-0.1617 0.288 0.00312" />
+    <axis xyz="-0.871963378 -0.489571105 0" />
+    <limit effort="0" velocity="1.0" lower="-0.3071287854073941" upper="0.30805918105058405" />
+  </joint>
   <link name="ag_knuckle">
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0" />
@@ -325,17 +379,17 @@
       <material name="gold" />
     </visual>
     <visual>
-      <origin xyz="0 0.087 -0.0187" rpy="0 0 0" />
+      <origin xyz="0 0.087 -0.00935" rpy="0 0.107060341 1.57079633" />
       <geometry>
-        <box size="0.06 0.174 0.054" />
+        <box size="0.175001971 0.06 0.054" />
       </geometry>
       <material name="alloy" />
     </visual>
   </link>
   <joint name="ag_steer" type="revolute">
-    <parent link="base_link" />
+    <parent link="ag_carrier" />
     <child link="ag_knuckle" />
-    <origin xyz="-0.9317 0.573 0.39618" />
+    <origin xyz="0 0 0" />
     <axis xyz="0 0 1" />
     <limit effort="0" velocity="1.9198621771937625" lower="-1.0471975511965976" upper="1.0471975511965976" />
   </joint>
@@ -480,6 +534,76 @@
     <axis xyz="0 1 0" />
     <limit effort="0" velocity="25" />
   </joint>
+  <link name="ad_arm">
+    <visual>
+      <origin xyz="-0.08085 -0.144 0.00156" rpy="0 -0.00944598898 -2.08239414" />
+      <geometry>
+        <box size="0.330303836 0.12 0.06" />
+      </geometry>
+      <material name="alloy" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.048" length="0.103" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+  </link>
+  <joint name="ad_suspension" type="revolute">
+    <parent link="deck" />
+    <child link="ad_arm" />
+    <origin xyz="-0.77 -0.285 0.39306" />
+    <axis xyz="0.871963378 -0.489571105 0" />
+    <limit effort="0" velocity="1.0" lower="-0.30805918105058405" upper="0.3071287854073941" />
+  </joint>
+  <link name="ad_return">
+    <visual>
+      <origin xyz="-0.08085 -0.144 0.00156" rpy="0 -0.00944598898 -2.08239414" />
+      <geometry>
+        <box size="0.330303836 0.025 0.022" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.016" length="0.029" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-0.1617 -0.288 0.00312" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.016" length="0.029" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+  </link>
+  <joint name="ad_parallel" type="revolute">
+    <parent link="deck" />
+    <child link="ad_return" />
+    <origin xyz="-0.77 -0.285 0.33556" />
+    <axis xyz="0.871963378 -0.489571105 0" />
+    <limit effort="0" velocity="1.0" lower="-0.30805918105058405" upper="0.3071287854073941" />
+    <mimic joint="ad_suspension" multiplier="1" offset="0" />
+  </joint>
+  <link name="ad_carrier">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.034" length="0.108" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+  </link>
+  <joint name="ad_level" type="revolute">
+    <parent link="ad_arm" />
+    <child link="ad_carrier" />
+    <origin xyz="-0.1617 -0.288 0.00312" />
+    <axis xyz="0.871963378 -0.489571105 0" />
+    <limit effort="0" velocity="1.0" lower="-0.3071287854073941" upper="0.30805918105058405" />
+  </joint>
   <link name="ad_knuckle">
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0" />
@@ -489,17 +613,17 @@
       <material name="gold" />
     </visual>
     <visual>
-      <origin xyz="0 -0.087 -0.0187" rpy="0 0 0" />
+      <origin xyz="0 -0.087 -0.00935" rpy="0 0.107060341 -1.57079633" />
       <geometry>
-        <box size="0.06 0.174 0.054" />
+        <box size="0.175001971 0.06 0.054" />
       </geometry>
       <material name="alloy" />
     </visual>
   </link>
   <joint name="ad_steer" type="revolute">
-    <parent link="base_link" />
+    <parent link="ad_carrier" />
     <child link="ad_knuckle" />
-    <origin xyz="-0.9317 -0.573 0.39618" />
+    <origin xyz="0 0 0" />
     <axis xyz="0 0 1" />
     <limit effort="0" velocity="1.9198621771937625" lower="-1.0471975511965976" upper="1.0471975511965976" />
   </joint>
@@ -644,6 +768,76 @@
     <axis xyz="0 1 0" />
     <limit effort="0" velocity="25" />
   </joint>
+  <link name="bg_arm">
+    <visual>
+      <origin xyz="0.08085 0.144 0.00156" rpy="0 -0.00944598898 1.05919851" />
+      <geometry>
+        <box size="0.330303836 0.12 0.06" />
+      </geometry>
+      <material name="alloy" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.048" length="0.103" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+  </link>
+  <joint name="bg_suspension" type="revolute">
+    <parent link="deck" />
+    <child link="bg_arm" />
+    <origin xyz="0.77 0.285 0.39306" />
+    <axis xyz="-0.871963378 0.489571105 0" />
+    <limit effort="0" velocity="1.0" lower="-0.30805918105058405" upper="0.3071287854073941" />
+  </joint>
+  <link name="bg_return">
+    <visual>
+      <origin xyz="0.08085 0.144 0.00156" rpy="0 -0.00944598898 1.05919851" />
+      <geometry>
+        <box size="0.330303836 0.025 0.022" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.016" length="0.029" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.1617 0.288 0.00312" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.016" length="0.029" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+  </link>
+  <joint name="bg_parallel" type="revolute">
+    <parent link="deck" />
+    <child link="bg_return" />
+    <origin xyz="0.77 0.285 0.33556" />
+    <axis xyz="-0.871963378 0.489571105 0" />
+    <limit effort="0" velocity="1.0" lower="-0.30805918105058405" upper="0.3071287854073941" />
+    <mimic joint="bg_suspension" multiplier="1" offset="0" />
+  </joint>
+  <link name="bg_carrier">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.034" length="0.108" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+  </link>
+  <joint name="bg_level" type="revolute">
+    <parent link="bg_arm" />
+    <child link="bg_carrier" />
+    <origin xyz="0.1617 0.288 0.00312" />
+    <axis xyz="-0.871963378 0.489571105 0" />
+    <limit effort="0" velocity="1.0" lower="-0.3071287854073941" upper="0.30805918105058405" />
+  </joint>
   <link name="bg_knuckle">
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0" />
@@ -653,17 +847,17 @@
       <material name="gold" />
     </visual>
     <visual>
-      <origin xyz="0 0.087 -0.0187" rpy="0 0 0" />
+      <origin xyz="0 0.087 -0.00935" rpy="0 0.107060341 1.57079633" />
       <geometry>
-        <box size="0.06 0.174 0.054" />
+        <box size="0.175001971 0.06 0.054" />
       </geometry>
       <material name="alloy" />
     </visual>
   </link>
   <joint name="bg_steer" type="revolute">
-    <parent link="base_link" />
+    <parent link="bg_carrier" />
     <child link="bg_knuckle" />
-    <origin xyz="0.9317 0.573 0.39618" />
+    <origin xyz="0 0 0" />
     <axis xyz="0 0 1" />
     <limit effort="0" velocity="1.9198621771937625" lower="-1.0471975511965976" upper="1.0471975511965976" />
   </joint>
@@ -808,6 +1002,76 @@
     <axis xyz="0 1 0" />
     <limit effort="0" velocity="25" />
   </joint>
+  <link name="bd_arm">
+    <visual>
+      <origin xyz="0.08085 -0.144 0.00156" rpy="0 -0.00944598898 -1.05919851" />
+      <geometry>
+        <box size="0.330303836 0.12 0.06" />
+      </geometry>
+      <material name="alloy" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.048" length="0.103" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+  </link>
+  <joint name="bd_suspension" type="revolute">
+    <parent link="deck" />
+    <child link="bd_arm" />
+    <origin xyz="0.77 -0.285 0.39306" />
+    <axis xyz="0.871963378 0.489571105 0" />
+    <limit effort="0" velocity="1.0" lower="-0.30805918105058405" upper="0.3071287854073941" />
+  </joint>
+  <link name="bd_return">
+    <visual>
+      <origin xyz="0.08085 -0.144 0.00156" rpy="0 -0.00944598898 -1.05919851" />
+      <geometry>
+        <box size="0.330303836 0.025 0.022" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.016" length="0.029" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.1617 -0.288 0.00312" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.016" length="0.029" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+  </link>
+  <joint name="bd_parallel" type="revolute">
+    <parent link="deck" />
+    <child link="bd_return" />
+    <origin xyz="0.77 -0.285 0.33556" />
+    <axis xyz="0.871963378 0.489571105 0" />
+    <limit effort="0" velocity="1.0" lower="-0.30805918105058405" upper="0.3071287854073941" />
+    <mimic joint="bd_suspension" multiplier="1" offset="0" />
+  </joint>
+  <link name="bd_carrier">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.034" length="0.108" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+  </link>
+  <joint name="bd_level" type="revolute">
+    <parent link="bd_arm" />
+    <child link="bd_carrier" />
+    <origin xyz="0.1617 -0.288 0.00312" />
+    <axis xyz="0.871963378 0.489571105 0" />
+    <limit effort="0" velocity="1.0" lower="-0.3071287854073941" upper="0.30805918105058405" />
+  </joint>
   <link name="bd_knuckle">
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0" />
@@ -817,17 +1081,17 @@
       <material name="gold" />
     </visual>
     <visual>
-      <origin xyz="0 -0.087 -0.0187" rpy="0 0 0" />
+      <origin xyz="0 -0.087 -0.00935" rpy="0 0.107060341 -1.57079633" />
       <geometry>
-        <box size="0.06 0.174 0.054" />
+        <box size="0.175001971 0.06 0.054" />
       </geometry>
       <material name="alloy" />
     </visual>
   </link>
   <joint name="bd_steer" type="revolute">
-    <parent link="base_link" />
+    <parent link="bd_carrier" />
     <child link="bd_knuckle" />
-    <origin xyz="0.9317 -0.573 0.39618" />
+    <origin xyz="0 0 0" />
     <axis xyz="0 0 1" />
     <limit effort="0" velocity="1.9198621771937625" lower="-1.0471975511965976" upper="1.0471975511965976" />
   </joint>

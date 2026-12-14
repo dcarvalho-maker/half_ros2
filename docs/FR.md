@@ -16,6 +16,12 @@ Ouvrir [la console](http://127.0.0.1:8848/). Maintenir **B**, relâcher, puis ma
 
 La liste permet d’examiner dix profils. Le profil actif porte la mention ROS. Pour en piloter un autre, arrêter avec Ctrl+C puis lancer par exemple `pixi run sim profile:=v33 web:=true`. Sur la V33, la paire de roues fixes et le monobras directeur imposent une trajectoire en courbe. Pour un module de fret, utiliser `pixi run sim upper:=cargo web:=true`.
 
+## Examiner les bras
+
+Sur la V20, cliquer sur **Bras**. Le plateau devient transparent. Déplacer **Levage** pour observer les bras et la compensation de l’orientation des porte-fusées. La distance entre les axes reste à 330,3 mm tandis que la portée horizontale varie. Le centre de roue est déporté de 174 mm au-delà de l’axe de direction.
+
+Le curseur **Étude de longueur** calcule séparément une course possible à angles identiques. Avec 400 mm entre axes, la course géométrique passe de 200 à environ 242 mm. Le curseur laisse les commandes ROS inchangées. Le réglage de hauteur à l’arrêt repose sur un ancrage de lame mobile dans le concept mécanique. La déformation sous charge et les butées restent à caractériser. Voir la [cinématique](MECHANICS.md#why-arm-length-matters).
+
 ## Ce qu’un roboticien peut construire
 
 | Domaine | Premier travail utile |

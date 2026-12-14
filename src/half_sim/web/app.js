@@ -2,7 +2,7 @@ import * as T from './three.module.js'
 import {frameYeux, jouerSon, YEUX, SONS} from './companion.js'
 
 const $ = id => document.getElementById(id)
-const {current, models} = await fetch('/profiles').then(r=>r.json())
+const {current, models, plate} = await fetch('/profiles').then(r=>r.json())
 const input = (...command) => fetch('/input', {
   method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(command)
 })
@@ -54,10 +54,17 @@ function build(key){
     group.name=name
     for(const shape of link.querySelectorAll('visual')){
       const geom=shape.querySelector('geometry').firstElementChild, origin=shape.querySelector('origin')
-      const mesh=geom.tagName==='box' ? new T.BoxGeometry(...v(geom.getAttribute('size'))) :
+      const mesh=geom.tagName==='mesh' ? new T.BufferGeometry() :
+        geom.tagName==='box' ? new T.BoxGeometry(...v(geom.getAttribute('size'))) :
         new T.CylinderGeometry(+geom.getAttribute('radius'),+geom.getAttribute('radius'),+geom.getAttribute('length'),64).rotateX(Math.PI/2)
+      if(geom.tagName==='mesh'){
+        mesh.setAttribute('position',new T.Float32BufferAttribute(plate.flat(2),3))
+        mesh.scale(...v(geom.getAttribute('scale')))
+        mesh.computeVertexNormals()
+      }
       const paint=shape.querySelector('material').getAttribute('name')
       const obj=new T.Mesh(mesh,new T.MeshStandardMaterial({color:paints[paint],roughness:paint==='tire'?.93:.48,metalness:['gold','steel','alloy'].includes(paint)?.38:.07}))
+      obj.material.name=paint
       obj.position.set(...v(origin.getAttribute('xyz')))
       obj.rotation.set(...v(origin.getAttribute('rpy')),'ZYX')
       obj.castShadow=true
@@ -70,7 +77,7 @@ function build(key){
     groups[j.querySelector('parent').getAttribute('link')].add(child)
     child.position.set(...v(j.querySelector('origin').getAttribute('xyz')))
     const axis=j.querySelector('axis')
-    if(axis) joints[j.getAttribute('name')]={child,axis:new T.Vector3(...v(axis.getAttribute('xyz'))),type:j.getAttribute('type')}
+    if(axis) joints[j.getAttribute('name')]={child,axis:new T.Vector3(...v(axis.getAttribute('xyz'))),type:j.getAttribute('type'),source:j.querySelector('mimic')?.getAttribute('joint')}
   }
   robot=groups.base_link
   for(const end of ['A','B']){
@@ -102,6 +109,7 @@ function build(key){
     if(y)el.textContent=p.family==='swing4'?(y>0?'← Latéral':'Latéral →'):(y>0?'↖ Crabe':'Crabe ↗')
     el.disabled=(p.wheels===3&&(!!y||!x)) || (p.family==='swing4'&&!!x&&(!!y||!!w)) || (key==='v34'&&(!x||!!y))
   })
+  $('arms').hidden=!Object.keys(p.arms).length
   $('orbit').click()
 }
 for(const [id,p] of Object.entries(models)) $('model').add(new Option(id.toUpperCase()+'  ·  '+p.name+(id===current?'  • ROS':''),id))
@@ -109,12 +117,69 @@ $('model').onchange=e=>{release();build(e.target.value)}
 $('back').onclick=()=>build(current)
 for(const [id,az,el,z] of [['orbit',-.94,.54,1],['top',-1.57,1.57,1],['side',-Math.PI/2,.12,1],['detail',-1.32,.19,.42]]){
   $(id).onclick=()=>{
+    inspectArms(false)
     angles=[az,el];zoom=z
     const p=models[active]
     if(p.upper==='cabin'&&id!=='detail')zoom*=1.33
     targets.set(0,0,p.upper==='cabin'?1.04:['tools','cabin','mail','bag','big_bag'].includes(p.upper)?.62:p.radius+.05)
     if(id==='detail')targets.set(-p.span/2,-p.width/2,p.radius)
   }
+}
+const mm=(x,d=1)=>(x*1000).toFixed(d).replace('.',',')
+function inspectArms(show){
+  const a=models[active].arms
+  $('arms').setAttribute('aria-pressed',String(show))
+  $('measure').hidden=!show
+  robot.traverse(m=>{
+    if(!m.isMesh)return
+    const name=m.parent.name
+    const skin=name==='deck'||name.startsWith('socket_')||name.startsWith('upper_')
+    const wheel=name.endsWith('_wheel')
+    if(!skin&&!wheel)return
+    m.material.opacity=show ? (wheel ? .21 : .08) : 1
+    m.visible=!show||(!wheel||m.material.name==='tire')
+    m.material.needsUpdate=true
+    m.material.transparent=show
+    m.material.depthWrite=!show
+    m.castShadow=!show
+  })
+  if(!show)return
+  $('study').hidden=!a.length
+  if(a.length){
+    $('nominal').click()
+    actualArm()
+  } else $('actual').textContent=a.swing?'Pivot → roue  '+mm(a.swing,0)+' mm':
+    (a.front?'Bras A  '+mm(a.front,0)+' mm':'A · Fusées fixes')+' · Chasse B  '+mm(a.trail,0)+' mm'
+}
+function actualArm(){
+  const a=models[active].arms
+  if(!a.length||$('measure').hidden)return
+  const q=(active===current&&state.joints?.ag_suspension)||0
+  $('actual').textContent='Entraxe '+mm(a.length)+' mm · Angle '+(q*180/Math.PI).toFixed(1).replace('.',',')+'° · Portée au sol '+mm(a.reach*Math.cos(q)+a.dz*Math.sin(q))+' mm · Déport '+mm(a.offset,0)+' mm'
+}
+$('arms').onclick=()=>{
+  if(!$('measure').hidden){$('orbit').click();return}
+  angles=[-1.11,.68];zoom=1.07
+  targets.set(0,0,models[active].radius)
+  inspectArms(true)
+}
+$('length').oninput=()=>{
+  const a=models[active].arms
+  const length=+$('length').value/1000
+  const reach=Math.sqrt(length*length-a.dz*a.dz)
+  const [lo,hi]=a.limits.map(q=>a.dz*(1-Math.cos(q))+reach*Math.sin(q))
+  const k=490, cx=27, cy=137
+  const xy=q=>[cx+k*(reach*Math.cos(q)+a.dz*Math.sin(q)),cy+k*(reach*Math.sin(q)-a.dz*Math.cos(q))]
+  const [x0,y0]=xy(a.limits[0]), [x1,y1]=xy(a.limits[1])
+  $('arc').setAttribute('d',`M${x0} ${y0} A${length*k} ${length*k} 0 0 1 ${x1} ${y1}`)
+  $('sweep').setAttribute('d',`M${x0} ${y0} L${cx} ${cy} L${x1} ${y1} M${x0} ${y0} H270 V${y1} H${x1}`)
+  $('arm_line').setAttribute('d','M27 137 L'+xy(0).join(' '))
+  $('arm_mm').textContent=mm(length)+' mm'
+  $('stroke').textContent='Bas '+mm(lo)+' mm · Haut +'+mm(hi)+' mm · Course '+mm(hi-lo)+' mm'
+}
+$('nominal').onclick=()=>{
+  $('length').value=models[active].arms.length*1000
+  $('length').oninput()
 }
 new ResizeObserver(()=>{
   const {clientWidth:w,clientHeight:h}=container
@@ -173,7 +238,7 @@ function frame(t){
   const [x,y,a]=direct&&state.pose||[0,0,0]
   grid.position.set(-x,-y,0);robot.rotation.z=a
   for(const [name,j] of Object.entries(joints)){
-    const pos=direct&&state.joints?.[name]||0
+    const pos=direct&&state.joints?.[j.source||name]||0
     if(j.type==='prismatic')j.child.position.z=pos
     else j.child.quaternion.setFromAxisAngle(j.axis,pos)
   }
@@ -191,6 +256,7 @@ async function poll(){
     $('pose').textContent=live?'X '+state.pose[0].toFixed(2)+'   Y '+state.pose[1].toFixed(2)+' m':''
     $('speed').textContent=(3.6*Math.hypot(...state.speed.slice(0,2))).toFixed(1)+' km/h'
     $('range').textContent=live&&state.scan?'Lidar B  '+state.scan[180].toFixed(2)+' m':''
+    actualArm()
     $('mm').textContent=Math.round((state.joints?.deck_lift||0)*1000)+' mm'
     if(state.cue&&sequence!==state.cue.seq){
       if(sound&&live&&state.cue.sound)jouerSon(sound,state.cue.sound,sound.destination,.33)

@@ -22,7 +22,9 @@ def shape(link, dims, xyz, color=None, rpy=ZERO):
     item = ET.SubElement(link, 'visual' if color else 'collision')
     ET.SubElement(item, 'origin', xyz=numbers(xyz), rpy=numbers(rpy))
     geo = ET.SubElement(item, 'geometry')
-    if len(dims) == 3:
+    if isinstance(dims, dict):
+        ET.SubElement(geo, 'mesh', **dims)
+    elif len(dims) == 3:
         ET.SubElement(geo, 'box', size=numbers(dims))
     else:
         ET.SubElement(geo, 'cylinder', radius=str(dims[0]), length=str(dims[1]))
@@ -125,6 +127,85 @@ def add_envelope(root, p):
         shape(link, (2.398, 1.599, .07), (0, 0, .25), 'alloy')
 
 
+def bar(link, start, end, width, height, paint='alloy'):
+    dx, dy, dz = (b-a for a, b in zip(start, end))
+    reach = hypot(dx, dy)
+    shape(link, (hypot(reach, dz), width, height),
+          tuple((a+b)/2 for a, b in zip(start, end)), paint,
+          (0, -atan2(dz, reach), atan2(dy, dx)))
+
+
+def fork(link, start, end):
+    # Route around the tyre, following the 102 mm lateral jog of the postal arm.
+    x, y, z = start
+    path = [start, (x+.12, y, z), (x+.19, y-.102, z),
+            (end[0], y-.102, end[2]), end]
+    for a, b in zip(path, path[1:]):
+        bar(link, a, b, .05, .08)
+
+
+def suspension(root, parent, p, i):
+    arm, prefix = p.arm(i), p.wheels[i].name
+    lo, hi = (arm.angle(h) for h in p.lift)
+    link = attach(root, parent, prefix+'_arm', arm.origin, prefix+'_suspension',
+                  arm.axis, (lo, hi), 1.)
+    end = arm.delta
+    if p.family == 'steer4':
+        bar(link, ZERO, end, .120, .060)
+        shape(link, (.048, .103), ZERO, 'gold')
+        # Ideal return link. URDF is a tree, so the far pin is a visual closure.
+        x, y, z = arm.origin
+        lower = attach(root, parent, prefix+'_return', (x, y, z-.0575), prefix+'_parallel',
+                       arm.axis, (lo, hi), 1.)
+        joint = root.find(f"joint[@name='{prefix}_parallel']")
+        ET.SubElement(joint, 'mimic', joint=prefix+'_suspension', multiplier='1', offset='0')
+        bar(lower, ZERO, end, .025, .022, 'gold')
+        for pin in (ZERO, end):
+            shape(lower, (.016, .029), pin, 'steel')
+    elif i == 2:
+        fork(link, (-.124, 0, -.012), end)
+    else:
+        bar(link, ZERO, end, .070, .090)
+    level = attach(root, prefix+'_arm', prefix+'_carrier', end, prefix+'_level',
+                   arm.axis, (-hi, -lo), 1.)
+    shape(level, (.034, .108), ZERO, 'steel')
+    return prefix+'_carrier'
+
+
+def wheel_chain(root, p, i, deck):
+    c = p.wheels[i]
+    prefix = c.name
+    parent, origin = 'deck', (c.x, c.y, p.radius)
+    if p.family == 'steer4':
+        parent, origin = suspension(root, parent, p, i), ZERO
+    elif p.family == 'trike' and not c.steer:
+        if p.arm(i):
+            x, y = p.pivots[i]
+            shape(deck, (.066, .124), (x, y, p.radius), 'gold')
+            bar(deck, (x, y, p.radius), p.arm(i).origin, .075, .10, 'steel')
+            parent, origin = suspension(root, parent, p, i), ZERO
+        else:
+            bar(deck, (c.x, (1 if c.y > 0 else -1)*p.deck[1]/2, p.radius),
+                origin, .048, .048, 'steel')
+    knuckle = attach(root, parent, prefix+'_knuckle', origin, prefix+'_steer',
+                     (0, 0, 1) if c.steer else None, p.bounds(c), STEER_RATE)
+    shape(knuckle, (.036, .17), ZERO, 'gold')
+    offset = (c.trail, c.offset, -.0187 if p.family == 'steer4' else 0.)
+    parent = prefix+'_knuckle'
+    if c.trail and p.arm(i):
+        parent, offset = suspension(root, parent, p, i), ZERO
+    elif c.trail:
+        fork(knuckle, ZERO, offset)
+    elif c.offset:
+        if p.family == 'swing4':
+            shape(knuckle, (.092, .106), ZERO, 'steel')
+            bar(knuckle, ZERO, offset, .070, .10)
+        else:
+            bar(knuckle, ZERO, offset, .06, .054)
+    return attach(root, parent, prefix+'_wheel', offset,
+                  prefix+'_roll', (0, 1, 0), speed=25)
+
+
 def model(p=V20, module=None, mock=False):
     root = ET.Element('robot', name='half_'+p.key)
     for name, rgb in COLORS.items():
@@ -136,10 +217,22 @@ def model(p=V20, module=None, mock=False):
     cx = p.axle_x - p.radius + length/2 if p.family == 'trike' and p.offset else 0
     top = p.seat_z - .01704
     z = top - skin - .0875
-    shape(deck, (length, width, .175 + 2*skin), (cx, 0, z))
-    shape(deck, (length-.048, width-.04, .175), (cx, 0, z), 'black')
+    plate = (length, width, skin)
+    if p.family == 'steer4':
+        plate = dict(filename='package://half_description/meshes/v20_skin.stl',
+                     scale=numbers((length/2.24, width/1.0838, skin/.04)))
+        shape(deck, (length, width*.66, .175+2*skin), (cx, 0, z))
+        shape(deck, (.87, width, .175+2*skin), (cx, 0, z))
+    else:
+        shape(deck, (length, width, .175+2*skin), (cx, 0, z))
+    if p.family == 'steer4':
+        # Leave the corner bays open between the skins.
+        shape(deck, (length-.085, .43, .175), (cx, 0, z), 'black')
+        shape(deck, (.736, width-.084, .175), (cx, 0, z), 'black')
+    else:
+        shape(deck, (length-.048, width-.04, .175), (cx, 0, z), 'black')
     for level in (top - skin/2, top - .175 - skin*1.5):
-        shape(deck, (length, width, skin), (cx, 0, level), 'carbon')
+        shape(deck, plate, (cx, 0, level), 'carbon')
     if p.family == 'trike' and p.offset:
         shape(deck, (.32, .24, .12), (p.wheels[-1].x-.06, 0, z), 'steel')
     if p.family == 'swing4':
@@ -150,25 +243,9 @@ def model(p=V20, module=None, mock=False):
             shape(deck, (.079, .032, .153), (x, side*(width/2-.014), z), 'steel')
             shape(deck, (.053, .012, .023), (x, side*width/2, z+.02), 'gold')
         for end in (-1, 1):
-            shape(deck, (.044, .08, .08), (cx+end*(length/2-.02), side*width*.23, z), 'white')
+            shape(deck, (.044, .08, .08), (cx+end*(length/2-.02), side*width*.15, z), 'white')
     for i, c in enumerate(p.wheels):
-        if p.family == 'steer4':
-            px, py = p.mounts[i]
-        else:
-            px, py = max(cx-length/2, min(cx+length/2, c.x)), c.y*.45
-        dx, dy = c.x-px, c.y-py
-        shape(base, (max(.06, hypot(dx, dy)), .065, .075), (px+dx/2, py+dy/2, p.radius),
-              'steel', (0, 0, atan2(dy, dx)))
-        pivot_z = p.radius + (.0187 if p.family == 'steer4' else 0)
-        knuckle = attach(root, 'base_link', c.name+'_knuckle', (c.x, c.y, pivot_z),
-                          c.name+'_steer', (0, 0, 1) if c.steer else None,
-                          p.bounds(c), STEER_RATE)
-        shape(knuckle, (.036, .17), ZERO, 'gold')
-        if c.offset or c.trail:
-            shape(knuckle, (abs(c.trail) or .06, abs(c.offset) or .055, .054),
-                  (c.trail/2, c.offset/2, p.radius-pivot_z), 'alloy')
-        wheel = attach(root, c.name+'_knuckle', c.name+'_wheel',
-                       (c.trail, c.offset, p.radius-pivot_z), c.name+'_roll', (0, 1, 0), speed=25)
+        wheel = wheel_chain(root, p, i, deck)
         r, w = p.radius, p.width
         for frac, inset, color in [(1, 0, None), (1, .012, 'tire'), (.79, .008, 'black'),
                                    (.54, .004, 'alloy'), (.44, .002, 'carbon'), (.21, 0, 'gold')]:

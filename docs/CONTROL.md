@@ -19,6 +19,8 @@ Use one instance per isolated ROS domain. Units are m, s and rad. The simulator 
 | /scan | sensor_msgs/msg/LaserScan | Ideal 360° room scan at about 10 Hz. Beam 180 faces B. The scanner is a virtual point above the centre. |
 | /companion/event, /companion/state | std_msgs/msg/String | [Intent and expression](COMPANION.md). No motion authority. |
 
+On the V20 the nine commanded values on `/half/reference` remain unchanged. Simulation adds four suspension angles and four compensating rotations to `/joint_states`. The lower return links mimic suspension angles. The mock bench retains its nine feedback joints and supplies the expanded positions separately on `/half/display_states` for robot_state_publisher. Address joints by name.
+
 ## Drive the mule
 
 ```bash
