@@ -1,0 +1,12 @@
+.pixi/
+.ros/
+.venv/
+build/
+install/
+log/
+__pycache__/
+*.egg-info/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+.env

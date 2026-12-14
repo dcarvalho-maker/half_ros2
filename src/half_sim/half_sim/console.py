@@ -1,0 +1,149 @@
+"""Small local-only simulation console. No general ROS bridge, no file uploads."""
+import json
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from math import atan2, isfinite
+from queue import Queue, Empty, Full
+from threading import Thread
+from time import monotonic
+
+from ament_index_python.packages import get_package_share_path
+from geometry_msgs.msg import Twist
+from nav_msgs.msg import Odometry
+from rclpy.node import Node
+from sensor_msgs.msg import JointState, LaserScan
+from std_msgs.msg import String, Float64
+from std_srvs.srv import Trigger
+
+from half_control.node import run
+from half_description.geometry import PROFILES
+from half_description.model import model, read_module
+from .companion import CUES
+
+
+def handler(console, port):
+    host = f'127.0.0.1:{port}'
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def reply(self, body, mime='application/json'):
+            self.send_response(200)
+            self.send_header('Content-Type', mime)
+            self.send_header('Content-Length', str(len(body)))
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('X-Frame-Options', 'DENY')
+            self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            if self.headers.get('Host') != host:
+                return self.send_error(403)
+            if self.path == '/state':
+                return self.reply(json.dumps(dict(console.state, live=monotonic()-console.last < .6)).encode())
+            if self.path in console.pages:
+                return self.reply(*console.pages[self.path])
+            self.send_error(404)
+
+        def do_POST(self):
+            if (self.path != '/input' or self.headers.get('Host') != host or
+                    self.headers.get('Origin') != 'http://'+host or
+                    self.headers.get('Content-Type') != 'application/json'):
+                return self.send_error(403)
+            try:
+                size = int(self.headers.get('Content-Length', 0))
+                if not 0 < size <= 512:
+                    return self.send_error(413)
+                cmd = json.loads(self.rfile.read(size))
+                if not isinstance(cmd, list) or not valid(cmd):
+                    return self.send_error(400)
+                console.inputs.put_nowait((monotonic(), cmd))
+            except (TypeError, ValueError, OverflowError, Full):
+                return self.send_error(400)
+            self.reply(b'{}')
+    return Handler
+
+
+def valid(cmd):
+    if cmd == ['reset']:
+        return True
+    if len(cmd) == 2 and cmd[0] == 'cue':
+        return isinstance(cmd[1], str) and cmd[1] in CUES
+    if (len(cmd) == 4 and cmd[0] == 'drive') or (len(cmd) == 2 and cmd[0] == 'lift'):
+        return all(type(x) in (float, int) and isfinite(x) and abs(x) <= 1 for x in cmd[1:])
+    return False
+
+
+class Console(Node):
+    def __init__(self):
+        super().__init__('half_console')
+        root = get_package_share_path('half_sim')/'web'
+        port = self.declare_parameter('port', 8848).value
+        key = self.declare_parameter('profile', 'v20').value
+        source = self.declare_parameter('upper', 'default').value
+        module = None if source == 'default' else read_module(source)
+        catalog = {k: dict(name=p.title, wheels=len(p.wheels), lift=p.lift, family=p.family,
+                           width=p.track, span=p.span, radius=p.radius, upper=p.upper,
+                           xml=model(p, module if key == k else None))
+                   for k, p in PROFILES.items()}
+        if module:
+            catalog[key]['upper'] = module['id']
+        self.pages = {'/profiles': (json.dumps(dict(current=key, models=catalog)).encode(), 'application/json')}
+        for path in root.iterdir():
+            if path.suffix in ('.js', '.html', '.css', '.txt'):
+                mime = {'.js': 'text/javascript', '.html': 'text/html',
+                        '.css': 'text/css', '.txt': 'text/plain'}[path.suffix]
+                self.pages['/' if path.name == 'index.html' else '/'+path.name] = (path.read_bytes(), mime+'; charset=utf-8')
+        self.state = {}
+        self.last = 0.
+        self.inputs = Queue(10)
+        self.create_subscription(JointState, 'joint_states', self.joints, 1)
+        self.create_subscription(Odometry, 'odom', self.odom, 1)
+        self.create_subscription(LaserScan, 'scan', lambda m: self.state.update(scan=list(m.ranges)), 1)
+        self.create_subscription(String, 'companion/state', lambda m: self.state.update(cue=json.loads(m.data)), 1)
+        self.create_subscription(String, 'half/status', lambda m: self.state.update(status=m.data), 1)
+        self.drive = self.create_publisher(Twist, 'cmd_vel', 1)
+        self.height = self.create_publisher(Float64, 'deck_target', 1)
+        self.cue = self.create_publisher(String, 'companion/event', 1)
+        self.reset = self.create_client(Trigger, 'reset_pose')
+        self.create_timer(.02, self.process)
+        self.server = ThreadingHTTPServer(('127.0.0.1', port), handler(self, port))
+        Thread(target=self.server.serve_forever, daemon=True).start()
+        self.get_logger().info(f'Open http://127.0.0.1:{port}/')
+
+    def joints(self, msg):
+        self.state['joints'] = dict(zip(msg.name, msg.position))
+
+    def odom(self, msg):
+        p, q, v = msg.pose.pose.position, msg.pose.pose.orientation, msg.twist.twist
+        self.state.update(pose=[p.x, p.y, 2*atan2(q.z, q.w)], speed=[v.linear.x, v.linear.y, v.angular.z])
+        self.last = monotonic()
+
+    def process(self):
+        while True:
+            try:
+                stamp, cmd = self.inputs.get_nowait()
+            except Empty:
+                return
+            if monotonic()-stamp > .18 or monotonic()-self.last > .6:
+                continue
+            if cmd[0] == 'drive':
+                msg = Twist()
+                msg.linear.x, msg.linear.y, msg.angular.z = map(float, cmd[1:])
+                self.drive.publish(msg)
+            elif cmd[0] == 'lift':
+                self.height.publish(Float64(data=float(cmd[1])))
+            elif cmd[0] == 'cue':
+                self.cue.publish(String(data=cmd[1]))
+            elif cmd[0] == 'reset':
+                self.reset.call_async(Trigger.Request())
+
+    def destroy_node(self):
+        self.server.shutdown()
+        self.server.server_close()
+        return super().destroy_node()
+
+
+def main():
+    run(Console)

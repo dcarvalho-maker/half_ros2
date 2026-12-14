@@ -1,0 +1,5 @@
+HALF ROS 2
+Copyright 2026 HALF contributors
+
+The optional browser viewer includes Three.js r160 under its MIT license.
+See src/half_sim/web/THREE-LICENSE.txt.

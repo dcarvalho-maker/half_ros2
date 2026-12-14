@@ -1,0 +1,42 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Enabled: true
+      Name: Floor
+      Plane Cell Count: 14
+      Cell Size: 1
+      Color: 90; 100; 110
+    - Class: rviz_default_plugins/RobotModel
+      Name: HALF
+      Enabled: true
+      Description Source: Topic
+      Description Topic:
+        Value: /robot_description
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+      Visual Enabled: true
+    - Class: rviz_default_plugins/LaserScan
+      Enabled: true
+      Name: Virtual scan
+      Topic:
+        Value: /scan
+      Size (m): 0.045
+      Style: Spheres
+  Enabled: true
+  Global Options:
+    Fixed Frame: odom
+    Background Color: 28; 32; 38
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Target Frame: base_link
+      Distance: 5.5
+      Pitch: 0.55
+      Yaw: 0.9
+Window Geometry:
+  Width: 1200
+  Height: 760

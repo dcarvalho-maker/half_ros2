@@ -1,0 +1,205 @@
+"""Generate a portable URDF in SI units. No CAD or vendor meshes required."""
+import json
+from math import atan2, cos, hypot, isfinite, pi, sin
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+from .geometry import LIFT_RATE, STEER_RATE, V20
+
+COLORS = dict(
+    carbon='0.14 0.16 0.18', black='0.055 0.068 0.080', tire='0.095 0.11 0.12',
+    gold='0.80 0.58 0.25', alloy='0.58 0.63 0.65', steel='0.26 0.31 0.34',
+    white='0.90 0.98 1', red='0.99 0.19 0.11', teal='0.13 0.62 0.56',
+)
+ZERO = (0, 0, 0)
+
+
+def numbers(values):
+    return ' '.join(f'{v:.9g}' for v in values)
+
+
+def shape(link, dims, xyz, color=None, rpy=ZERO):
+    item = ET.SubElement(link, 'visual' if color else 'collision')
+    ET.SubElement(item, 'origin', xyz=numbers(xyz), rpy=numbers(rpy))
+    geo = ET.SubElement(item, 'geometry')
+    if len(dims) == 3:
+        ET.SubElement(geo, 'box', size=numbers(dims))
+    else:
+        ET.SubElement(geo, 'cylinder', radius=str(dims[0]), length=str(dims[1]))
+    if color:
+        ET.SubElement(item, 'material', name=color)
+
+
+def attach(root, parent, child, xyz, name=None, axis=None, limit=None, speed=0):
+    link = ET.SubElement(root, 'link', name=child)
+    kind = 'fixed' if not axis else ('continuous' if limit is None else
+                                     'prismatic' if name == 'deck_lift' else 'revolute')
+    joint = ET.SubElement(root, 'joint', name=name or child + '_joint', type=kind)
+    ET.SubElement(joint, 'parent', link=parent)
+    ET.SubElement(joint, 'child', link=child)
+    ET.SubElement(joint, 'origin', xyz=numbers(xyz))
+    if axis:
+        ET.SubElement(joint, 'axis', xyz=numbers(axis))
+        bounds = {} if limit is None else dict(lower=str(limit[0]), upper=str(limit[1]))
+        ET.SubElement(joint, 'limit', effort='0', velocity=str(speed), **bounds)
+    return link
+
+
+def read_module(path):
+    data = json.loads(Path(path).read_text())
+    if (data['interface'] != 'half-v20-4-point' or data['revision'] != 1
+            or data['qualification'] != 'simulation-only'):
+        raise ValueError('Unsupported UpperHALF interface')
+    tray, load = data['tray_m'], data['load_envelope_m']
+    for dims, bounds in ((tray, (2.2, 1.1, 0.1)), (load, (tray[0], tray[1], 1.5))):
+        if len(dims) != 3 or not all(isfinite(d) and 0 < d <= b for d, b in zip(dims, bounds)):
+            raise ValueError('Module exceeds this example envelope')
+    if tray[0] < 1.65 or tray[1] < 0.68:
+        raise ValueError('Tray must span all four feet')
+    return data
+
+
+def upper(root, p, module):
+    attach(root, 'deck', 'upper_mount', (0, 0, p.seat_z))
+    for i, (x, y) in enumerate(p.mounts):
+        point = attach(root, 'upper_mount', 'socket_' + str(i), (x, y, 0))
+        shape(point, (.066, .017), (0, 0, -.0085), 'alloy')
+        shape(point, (.028, .002), (0, 0, 0), 'black')
+    if module is None:
+        add_envelope(root, p)
+        return
+    if p.key != 'v20':
+        raise ValueError('The cargo example requires the V20 module interface')
+    tray = attach(root, 'upper_mount', 'upper_tray', (0, 0, .172))
+    for x, y in p.mounts:
+        shape(tray, (.05, .15), (x, y, -.075), 'alloy')
+        shape(tray, (.055, .022), (x, y, -.161), 'black')
+        shape(tray, (.0275, .070), (x, y, -.207), 'steel')
+    plate, load = module['tray_m'], module['load_envelope_m']
+    for color in ('gold', None):
+        shape(tray, plate, (0, 0, plate[2]/2), color)
+    cargo = attach(root, 'upper_tray', 'upper_load', (0, 0, plate[2]))
+    for color in ('steel', None):
+        shape(cargo, load, (0, 0, load[2]/2), color)
+    for sign in (-1, 1):
+        shape(cargo, (.04, load[1]+.005, load[2]+.005), (sign*load[0]*.32, 0, load[2]/2), 'teal')
+
+
+def add_envelope(root, p):
+    if p.upper == 'none':
+        return
+    link = attach(root, 'upper_mount', 'upper_'+p.upper, ZERO)
+    height = {'sensors': .14, 'tools': .21, 'cabin': .215}.get(p.upper, .175)
+    for x, y in p.mounts:
+        shape(link, (.04, height), (x, y, height/2), 'steel')
+    if p.upper == 'sensors':
+        for s in (-1, 1):
+            shape(link, (.08, 1.34, .05), (s*.77, 0, .16), 'steel')
+            shape(link, (.06, .08), (s*.77, s*.55, .22), 'teal')
+        return
+    if p.upper in ('bag', 'big_bag', 'mail'):
+        compact = p.span < 1
+        length, width = (.90, .78) if compact else (1.11, .87)
+        x = -.10
+        shape(link, (length, width, .032), (x, 0, .19), 'alloy')
+        rows, cols = (3, 2) if p.upper == 'mail' else (1, 1)
+        size = {'bag': (.8, .67, .46), 'big_bag': (.80, .60, .66),
+                'mail': (.28 if compact else .30, .25 if compact else .28, .46)}[p.upper]
+        for i in range(rows):
+            for j in range(cols):
+                shape(link, size, (x+(i-(rows-1)/2)*(size[0]+.012),
+                      (j-(cols-1)/2)*(size[1]+.012), .212+size[2]/2), 'teal')
+        shape(link, (length, width, .023), (x, 0, .222+size[2]), 'gold')
+    elif p.upper == 'tools':
+        shape(link, (2.04, .89, .64), (0, 0, .53), 'steel')
+        for s in (-1, 1):
+            for k in range(5):
+                shape(link, (.36, .025, .48), ((k-2)*.395, s*.45, .54), 'carbon')
+                shape(link, (.22, .04, .025), ((k-2)*.395, s*.47, .71), 'gold')
+    elif p.upper == 'cabin':
+        shape(link, (2.398, 1.599, .09), (0, 0, 1.64), 'alloy')
+        for x in (-1.13, 1.13):
+            for y in (-.72, .72):
+                shape(link, (.085, .085, 1.36), (x, y, .94), 'steel')
+                shape(link, (.39, .44, .44), (x*.62, y*.58, .48), 'teal')
+        shape(link, (2.398, 1.599, .07), (0, 0, .25), 'alloy')
+
+
+def model(p=V20, module=None, mock=False):
+    root = ET.Element('robot', name='half_'+p.key)
+    for name, rgb in COLORS.items():
+        ET.SubElement(ET.SubElement(root, 'material', name=name), 'color', rgba=rgb+' 1')
+    base = ET.SubElement(root, 'link', name='base_link')
+    axis = (0, 0, 1) if p.lift != (0, 0) else None
+    deck = attach(root, 'base_link', 'deck', ZERO, 'deck_lift', axis, p.lift, LIFT_RATE)
+    length, width, skin = p.deck
+    cx = p.axle_x - p.radius + length/2 if p.family == 'trike' and p.offset else 0
+    top = p.seat_z - .01704
+    z = top - skin - .0875
+    shape(deck, (length, width, .175 + 2*skin), (cx, 0, z))
+    shape(deck, (length-.048, width-.04, .175), (cx, 0, z), 'black')
+    for level in (top - skin/2, top - .175 - skin*1.5):
+        shape(deck, (length, width, skin), (cx, 0, level), 'carbon')
+    if p.family == 'trike' and p.offset:
+        shape(deck, (.32, .24, .12), (p.wheels[-1].x-.06, 0, z), 'steel')
+    if p.family == 'swing4':
+        shape(deck, (.82, 1.084, .255), (0, 0, z-.001), 'steel')
+    for side in (-1, 1):
+        for slot in range(p.packs//2):
+            x = cx + (slot-(p.packs//2-1)/2)*.086
+            shape(deck, (.079, .032, .153), (x, side*(width/2-.014), z), 'steel')
+            shape(deck, (.053, .012, .023), (x, side*width/2, z+.02), 'gold')
+        for end in (-1, 1):
+            shape(deck, (.044, .08, .08), (cx+end*(length/2-.02), side*width*.23, z), 'white')
+    for i, c in enumerate(p.wheels):
+        if p.family == 'steer4':
+            px, py = p.mounts[i]
+        else:
+            px, py = max(cx-length/2, min(cx+length/2, c.x)), c.y*.45
+        dx, dy = c.x-px, c.y-py
+        shape(base, (max(.06, hypot(dx, dy)), .065, .075), (px+dx/2, py+dy/2, p.radius),
+              'steel', (0, 0, atan2(dy, dx)))
+        pivot_z = p.radius + (.0187 if p.family == 'steer4' else 0)
+        knuckle = attach(root, 'base_link', c.name+'_knuckle', (c.x, c.y, pivot_z),
+                          c.name+'_steer', (0, 0, 1) if c.steer else None,
+                          p.bounds(c), STEER_RATE)
+        shape(knuckle, (.036, .17), ZERO, 'gold')
+        if c.offset or c.trail:
+            shape(knuckle, (abs(c.trail) or .06, abs(c.offset) or .055, .054),
+                  (c.trail/2, c.offset/2, p.radius-pivot_z), 'alloy')
+        wheel = attach(root, c.name+'_knuckle', c.name+'_wheel',
+                       (c.trail, c.offset, p.radius-pivot_z), c.name+'_roll', (0, 1, 0), speed=25)
+        r, w = p.radius, p.width
+        for frac, inset, color in [(1, 0, None), (1, .012, 'tire'), (.79, .008, 'black'),
+                                   (.54, .004, 'alloy'), (.44, .002, 'carbon'), (.21, 0, 'gold')]:
+            shape(wheel, (r*frac, w-inset), ZERO, color, (pi/2, 0, 0))
+        for sign in ([1, -1] if not c.y else [1 if c.y > 0 else -1]):
+            for k in range(12):
+                a = k*pi/6
+                shape(wheel, (.27*r, .004, .06*r), (.66*r*cos(a), sign*(w/2-.003), .66*r*sin(a)),
+                      'steel', (0, -a+.22, 0))
+            shape(wheel, (.2*r, .003, .07*r), (.33*r, sign*(w/2-.0015), 0), 'gold')
+    upper(root, p, module)
+    attach(root, 'base_link', 'laser', (0, 0, 1.65))
+    if mock:
+        system = ET.SubElement(root, 'ros2_control', name='HalfMock', type='system')
+        hw = ET.SubElement(system, 'hardware')
+        ET.SubElement(hw, 'plugin').text = 'mock_components/GenericSystem'
+        ET.SubElement(hw, 'param', name='calculate_dynamics').text = 'true'
+        for name in p.joints:
+            item = ET.SubElement(system, 'joint', name=name)
+            ET.SubElement(item, 'command_interface', name='velocity' if name.endswith('_roll') else 'position')
+            for state in ('position', 'velocity'):
+                ET.SubElement(item, 'state_interface', name=state)
+    ET.indent(root, space='  ')
+    return ET.tostring(root, encoding='unicode')+'\n'
+
+
+if __name__ == '__main__':
+    import argparse
+    from .geometry import PROFILES
+    parser = argparse.ArgumentParser(description='Export a HALF URDF')
+    parser.add_argument('--profile', default='v20', choices=PROFILES)
+    parser.add_argument('--module', type=Path)
+    args = parser.parse_args()
+    print(model(PROFILES[args.profile], read_module(args.module) if args.module else None), end='')

@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>half_description</name>
+  <version>0.1.0</version>
+  <description>Geometry and URDF for the four-wheel-steering HALF mobile base.</description>
+  <maintainer email="226322189+dcarvalho-maker@users.noreply.github.com">HALF maintainers</maintainer>
+  <license>Apache-2.0</license>
+  <url type="repository">https://github.com/dcarvalho-maker/half_ros2</url>
+  <export><build_type>ament_python</build_type></export>
+</package>

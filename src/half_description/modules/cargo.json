@@ -1,0 +1,13 @@
+{
+  "id": "cargo",
+  "revision": 1,
+  "interface": "half-v20-4-point",
+  "tray_m": [2.0, 1.0, 0.035],
+  "load_envelope_m": [1.8, 0.9, 0.62],
+  "mass_kg": null,
+  "center_of_mass_m": null,
+  "power_w": null,
+  "data_protocol": null,
+  "capabilities": ["carry"],
+  "qualification": "simulation-only"
+}

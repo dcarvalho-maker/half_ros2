@@ -1,0 +1,32 @@
+name: ROS 2 Jazzy
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  simulation:
+    runs-on: ubuntu-24.04
+    container: ros:jazzy-ros-base
+    timeout-minutes: 18
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install runtime and mock controllers
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends python3-pytest python3-colcon-common-extensions \
+            ros-jazzy-robot-state-publisher ros-jazzy-tf2-ros-py ros-jazzy-ros2-control \
+            ros-jazzy-forward-command-controller ros-jazzy-joint-state-broadcaster
+      - name: Build, test and drive
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --base-paths src
+          source install/setup.bash
+          python3 -m pytest -q src/half_sim/test
+          python3 scripts/smoke.py
+      - name: Check mock hardware
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          source install/setup.bash
+          python3 scripts/bench_test.py

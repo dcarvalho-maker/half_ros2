@@ -1,0 +1,52 @@
+# Control and ROS contracts
+
+Use one instance per isolated ROS domain. Units are m, s and rad. The simulator uses a monotonic timer for expiry and ROS timestamps for messages. Use wall time. It does not publish /clock. The integrated controller and plant share one 50 Hz loop. The optional bench uses the same controller with a different output adapter.
+
+| Name | ROS type | Contract |
+|---|---|---|
+| /cmd_vel | geometry_msgs/msg/Twist | Manual body X, Y, angular Z. Every command, including zero, revokes mission authority. |
+| /mission/cmd_vel | geometry_msgs/msg/Twist | Accepted only after explicit enable. One mission publisher. |
+| /mission/enable | std_srvs/srv/SetBool | Enable or revoke mission authority and clear previous motion. |
+| /mission/enabled | std_msgs/msg/Bool | Current selection. |
+| /deck_target | std_msgs/msg/Float64 | Absolute lift relative to neutral, retained until reached. Bounded by profile, at .05 m/s. |
+| /halt | std_srvs/srv/SetBool | Latch a software hold, freeze lift, discard commands. Releasing still requires fresh inputs. |
+| /reset_pose | std_srvs/srv/Trigger | Simulation only. Reset odometry, clear motion and mission. |
+| /half/reference | sensor_msgs/msg/JointState | Ideal joint positions and rates before room constraints. Use names. |
+| /joint_states | sensor_msgs/msg/JointState | Simulated joint positions and rates, or mock bench feedback. |
+| /half/status | std_msgs/msg/String | idle, moving, aligning, curvature_limited, infeasible, blocked or halted |
+| /odom | nav_msgs/msg/Odometry | Ideal integrated body motion, no measured uncertainty. |
+| /tf, /tf_static | tf2_msgs/msg/TFMessage | odom → base_link → deck, wheels, laser, upper_mount and module frames |
+| /scan | sensor_msgs/msg/LaserScan | Ideal 360° room scan at about 10 Hz. Beam 180 faces B. The scanner is a virtual point above the centre. |
+| /companion/event, /companion/state | std_msgs/msg/String | [Intent and expression](COMPANION.md). No motion authority. |
+
+## Drive the mule
+
+```bash
+ros2 topic pub -r 10 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.4, y: 0.2}}"
+# Ctrl+C stops the stream. Motion expires after 350 ms by default.
+ros2 topic pub --once /deck_target std_msgs/msg/Float64 "{data: 0.05}"
+ros2 service call /halt std_srvs/srv/SetBool "{data: true}"
+ros2 service call /halt std_srvs/srv/SetBool "{data: false}"
+ros2 topic echo --once /joint_states
+```
+
+The operator selects a leading end through the sign of X. The physical controller concept uses a guarded reversal at rest, a three-axis hand control for translation, crab and yaw, progressive braking, separate height and attitude controls, and a lower speed alongside a walking operator. This simulator accepts direct twist commands, including immediate reversal. It limits translation to 10 km/h and yaw to 45°/s as simulation assumptions. It has no acceleration, load or braking model. The 350 ms timeout applies to motion, independently of lift. The room rejects steps that would move the conservative wheel envelope beyond a wall. Blocked commands cancel mission authority. No hardware stop is provided.
+
+## Wheel commands
+
+At each steering pivot (x,y) the required velocity is `(u − ωy, v + ωx)`. For four wheels choose an equivalent heading modulo π within the travel limits. Hold translation and yaw while steering at up to 110°/s. A request outside the common steering envelope stops the simulation. The roll rate is the pivot velocity projected onto the heading, minus the signed lateral offset times the sum of steering and body yaw rates, divided by wheel radius. Hence even a stationary pivot can turn the tyre during alignment.
+
+A tricycle accepts X and yaw. It rejects independent lateral velocity and a pure spin. The A axle cannot slip sideways, so centre Y velocity is `−x_A ω`. With wheelbase L, positive longitudinal offset t and arm angle δ, steady curvature is `sin(δ) / ((L−t) cos(δ) + t)`. Steering the arm also induces yaw. [The controller](../src/half_control/half_control/kinematics.py) includes the term `−t δ̇` in the numerator of yaw rate. Travel beyond 90° is reserved for packaging studies. V33 turns around the inside wheel at 90°. Free rolling is represented by a calculated joint rate, not a motor on that wheel.
+
+## Optional ROS 2 Control bench on Ubuntu
+
+Run separately from the simulator. The [mock hardware](https://control.ros.org/jazzy/doc/ros2_control/hardware_interface/doc/mock_components_userdoc.html) tests controller wiring. It has no dynamics or motor driver.
+
+```bash
+sudo apt install ros-jazzy-ros2-control ros-jazzy-forward-command-controller ros-jazzy-joint-state-broadcaster
+ros2 launch half_control mock.launch.py
+```
+
+[Position and velocity groups](../src/half_control/config/mock.yaml) use [forward command controllers](https://control.ros.org/jazzy/doc/ros2_controllers/forward_command_controller/doc/userdoc.html). V20 ordering is lift, AG, AD, BG, BD for position and AG, AD, BG, BD for roll velocity. Test with `python3 scripts/bench_test.py` after closing the manual launch. The bench provides joint feedback only. Its command groups can retain their last values if a process disappears. Keep them on mock hardware.
+
+Before any hardware adapter, obtain motor commands and feedback definitions, signed units, time bases, homing, steering calibration, encoder resolution, contact and interlock signals, fault codes, measured stopping response, power restrictions and the independent stop architecture. Test stale feedback, process death, resets and manual intervention with the hardware team on an isolated bench. Do not bind a real bus to the demo topics.

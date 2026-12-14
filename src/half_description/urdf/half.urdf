@@ -1,0 +1,1071 @@
+<robot name="half_v20">
+  <material name="carbon">
+    <color rgba="0.14 0.16 0.18 1" />
+  </material>
+  <material name="black">
+    <color rgba="0.055 0.068 0.080 1" />
+  </material>
+  <material name="tire">
+    <color rgba="0.095 0.11 0.12 1" />
+  </material>
+  <material name="gold">
+    <color rgba="0.80 0.58 0.25 1" />
+  </material>
+  <material name="alloy">
+    <color rgba="0.58 0.63 0.65 1" />
+  </material>
+  <material name="steel">
+    <color rgba="0.26 0.31 0.34 1" />
+  </material>
+  <material name="white">
+    <color rgba="0.90 0.98 1 1" />
+  </material>
+  <material name="red">
+    <color rgba="0.99 0.19 0.11 1" />
+  </material>
+  <material name="teal">
+    <color rgba="0.13 0.62 0.56 1" />
+  </material>
+  <link name="base_link">
+    <visual>
+      <origin xyz="-0.85085 0.429 0.37748" rpy="0 0 2.08239414" />
+      <geometry>
+        <box size="0.330289101 0.065 0.075" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-0.85085 -0.429 0.37748" rpy="0 0 -2.08239414" />
+      <geometry>
+        <box size="0.330289101 0.065 0.075" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.85085 0.429 0.37748" rpy="0 0 1.05919851" />
+      <geometry>
+        <box size="0.330289101 0.065 0.075" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.85085 -0.429 0.37748" rpy="0 0 -1.05919851" />
+      <geometry>
+        <box size="0.330289101 0.065 0.075" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+  </link>
+  <link name="deck">
+    <collision>
+      <origin xyz="0 0 0.38956" rpy="0 0 0" />
+      <geometry>
+        <box size="2.24 1.0838 0.255" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0.38956" rpy="0 0 0" />
+      <geometry>
+        <box size="2.192 1.0438 0.175" />
+      </geometry>
+      <material name="black" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0.49706" rpy="0 0 0" />
+      <geometry>
+        <box size="2.24 1.0838 0.04" />
+      </geometry>
+      <material name="carbon" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0.28206" rpy="0 0 0" />
+      <geometry>
+        <box size="2.24 1.0838 0.04" />
+      </geometry>
+      <material name="carbon" />
+    </visual>
+    <visual>
+      <origin xyz="-0.258 -0.5279 0.38956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.079 0.032 0.153" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-0.258 -0.5419 0.40956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.053 0.012 0.023" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+    <visual>
+      <origin xyz="-0.172 -0.5279 0.38956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.079 0.032 0.153" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-0.172 -0.5419 0.40956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.053 0.012 0.023" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+    <visual>
+      <origin xyz="-0.086 -0.5279 0.38956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.079 0.032 0.153" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-0.086 -0.5419 0.40956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.053 0.012 0.023" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+    <visual>
+      <origin xyz="0 -0.5279 0.38956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.079 0.032 0.153" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0 -0.5419 0.40956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.053 0.012 0.023" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+    <visual>
+      <origin xyz="0.086 -0.5279 0.38956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.079 0.032 0.153" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.086 -0.5419 0.40956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.053 0.012 0.023" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+    <visual>
+      <origin xyz="0.172 -0.5279 0.38956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.079 0.032 0.153" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.172 -0.5419 0.40956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.053 0.012 0.023" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+    <visual>
+      <origin xyz="0.258 -0.5279 0.38956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.079 0.032 0.153" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.258 -0.5419 0.40956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.053 0.012 0.023" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+    <visual>
+      <origin xyz="-1.1 -0.249274 0.38956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.044 0.08 0.08" />
+      </geometry>
+      <material name="white" />
+    </visual>
+    <visual>
+      <origin xyz="1.1 -0.249274 0.38956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.044 0.08 0.08" />
+      </geometry>
+      <material name="white" />
+    </visual>
+    <visual>
+      <origin xyz="-0.258 0.5279 0.38956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.079 0.032 0.153" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-0.258 0.5419 0.40956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.053 0.012 0.023" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+    <visual>
+      <origin xyz="-0.172 0.5279 0.38956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.079 0.032 0.153" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-0.172 0.5419 0.40956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.053 0.012 0.023" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+    <visual>
+      <origin xyz="-0.086 0.5279 0.38956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.079 0.032 0.153" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-0.086 0.5419 0.40956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.053 0.012 0.023" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+    <visual>
+      <origin xyz="0 0.5279 0.38956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.079 0.032 0.153" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0 0.5419 0.40956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.053 0.012 0.023" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+    <visual>
+      <origin xyz="0.086 0.5279 0.38956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.079 0.032 0.153" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.086 0.5419 0.40956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.053 0.012 0.023" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+    <visual>
+      <origin xyz="0.172 0.5279 0.38956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.079 0.032 0.153" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.172 0.5419 0.40956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.053 0.012 0.023" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+    <visual>
+      <origin xyz="0.258 0.5279 0.38956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.079 0.032 0.153" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.258 0.5419 0.40956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.053 0.012 0.023" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+    <visual>
+      <origin xyz="-1.1 0.249274 0.38956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.044 0.08 0.08" />
+      </geometry>
+      <material name="white" />
+    </visual>
+    <visual>
+      <origin xyz="1.1 0.249274 0.38956" rpy="0 0 0" />
+      <geometry>
+        <box size="0.044 0.08 0.08" />
+      </geometry>
+      <material name="white" />
+    </visual>
+  </link>
+  <joint name="deck_lift" type="prismatic">
+    <parent link="base_link" />
+    <child link="deck" />
+    <origin xyz="0 0 0" />
+    <axis xyz="0 0 1" />
+    <limit effort="0" velocity="0.05" lower="-0.1" upper="0.1" />
+  </joint>
+  <link name="ag_knuckle">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.036" length="0.17" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+    <visual>
+      <origin xyz="0 0.087 -0.0187" rpy="0 0 0" />
+      <geometry>
+        <box size="0.06 0.174 0.054" />
+      </geometry>
+      <material name="alloy" />
+    </visual>
+  </link>
+  <joint name="ag_steer" type="revolute">
+    <parent link="base_link" />
+    <child link="ag_knuckle" />
+    <origin xyz="-0.9317 0.573 0.39618" />
+    <axis xyz="0 0 1" />
+    <limit effort="0" velocity="1.9198621771937625" lower="-1.0471975511965976" upper="1.0471975511965976" />
+  </joint>
+  <link name="ag_wheel">
+    <collision>
+      <origin xyz="0 0 0" rpy="1.57079633 0 0" />
+      <geometry>
+        <cylinder radius="0.37748" length="0.283" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.57079633 0 0" />
+      <geometry>
+        <cylinder radius="0.37748" length="0.27099999999999996" />
+      </geometry>
+      <material name="tire" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.57079633 0 0" />
+      <geometry>
+        <cylinder radius="0.2982092" length="0.27499999999999997" />
+      </geometry>
+      <material name="black" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.57079633 0 0" />
+      <geometry>
+        <cylinder radius="0.2038392" length="0.27899999999999997" />
+      </geometry>
+      <material name="alloy" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.57079633 0 0" />
+      <geometry>
+        <cylinder radius="0.1660912" length="0.28099999999999997" />
+      </geometry>
+      <material name="carbon" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.57079633 0 0" />
+      <geometry>
+        <cylinder radius="0.07927079999999999" length="0.283" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+    <visual>
+      <origin xyz="0.2491368 0.1385 0" rpy="0 0.22 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.215758798 0.1385 0.1245684" rpy="0 -0.303598776 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.1245684 0.1385 0.215758798" rpy="0 -0.827197551 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="1.52552292e-17 0.1385 0.2491368" rpy="0 -1.35079633 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-0.1245684 0.1385 0.215758798" rpy="0 -1.8743951 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-0.215758798 0.1385 0.1245684" rpy="0 -2.39799388 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-0.2491368 0.1385 3.05104585e-17" rpy="0 -2.92159265 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-0.215758798 0.1385 -0.1245684" rpy="0 -3.44519143 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-0.1245684 0.1385 -0.215758798" rpy="0 -3.9687902 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-4.57656877e-17 0.1385 -0.2491368" rpy="0 -4.49238898 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.1245684 0.1385 -0.215758798" rpy="0 -5.01598776 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.215758798 0.1385 -0.1245684" rpy="0 -5.53958653 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.1245684 0.14 0" rpy="0 0 0" />
+      <geometry>
+        <box size="0.075496 0.003 0.0264236" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+  </link>
+  <joint name="ag_roll" type="continuous">
+    <parent link="ag_knuckle" />
+    <child link="ag_wheel" />
+    <origin xyz="0 0.174 -0.0187" />
+    <axis xyz="0 1 0" />
+    <limit effort="0" velocity="25" />
+  </joint>
+  <link name="ad_knuckle">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.036" length="0.17" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+    <visual>
+      <origin xyz="0 -0.087 -0.0187" rpy="0 0 0" />
+      <geometry>
+        <box size="0.06 0.174 0.054" />
+      </geometry>
+      <material name="alloy" />
+    </visual>
+  </link>
+  <joint name="ad_steer" type="revolute">
+    <parent link="base_link" />
+    <child link="ad_knuckle" />
+    <origin xyz="-0.9317 -0.573 0.39618" />
+    <axis xyz="0 0 1" />
+    <limit effort="0" velocity="1.9198621771937625" lower="-1.0471975511965976" upper="1.0471975511965976" />
+  </joint>
+  <link name="ad_wheel">
+    <collision>
+      <origin xyz="0 0 0" rpy="1.57079633 0 0" />
+      <geometry>
+        <cylinder radius="0.37748" length="0.283" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.57079633 0 0" />
+      <geometry>
+        <cylinder radius="0.37748" length="0.27099999999999996" />
+      </geometry>
+      <material name="tire" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.57079633 0 0" />
+      <geometry>
+        <cylinder radius="0.2982092" length="0.27499999999999997" />
+      </geometry>
+      <material name="black" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.57079633 0 0" />
+      <geometry>
+        <cylinder radius="0.2038392" length="0.27899999999999997" />
+      </geometry>
+      <material name="alloy" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.57079633 0 0" />
+      <geometry>
+        <cylinder radius="0.1660912" length="0.28099999999999997" />
+      </geometry>
+      <material name="carbon" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.57079633 0 0" />
+      <geometry>
+        <cylinder radius="0.07927079999999999" length="0.283" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+    <visual>
+      <origin xyz="0.2491368 -0.1385 0" rpy="0 0.22 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.215758798 -0.1385 0.1245684" rpy="0 -0.303598776 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.1245684 -0.1385 0.215758798" rpy="0 -0.827197551 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="1.52552292e-17 -0.1385 0.2491368" rpy="0 -1.35079633 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-0.1245684 -0.1385 0.215758798" rpy="0 -1.8743951 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-0.215758798 -0.1385 0.1245684" rpy="0 -2.39799388 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-0.2491368 -0.1385 3.05104585e-17" rpy="0 -2.92159265 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-0.215758798 -0.1385 -0.1245684" rpy="0 -3.44519143 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-0.1245684 -0.1385 -0.215758798" rpy="0 -3.9687902 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-4.57656877e-17 -0.1385 -0.2491368" rpy="0 -4.49238898 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.1245684 -0.1385 -0.215758798" rpy="0 -5.01598776 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.215758798 -0.1385 -0.1245684" rpy="0 -5.53958653 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.1245684 -0.14 0" rpy="0 0 0" />
+      <geometry>
+        <box size="0.075496 0.003 0.0264236" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+  </link>
+  <joint name="ad_roll" type="continuous">
+    <parent link="ad_knuckle" />
+    <child link="ad_wheel" />
+    <origin xyz="0 -0.174 -0.0187" />
+    <axis xyz="0 1 0" />
+    <limit effort="0" velocity="25" />
+  </joint>
+  <link name="bg_knuckle">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.036" length="0.17" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+    <visual>
+      <origin xyz="0 0.087 -0.0187" rpy="0 0 0" />
+      <geometry>
+        <box size="0.06 0.174 0.054" />
+      </geometry>
+      <material name="alloy" />
+    </visual>
+  </link>
+  <joint name="bg_steer" type="revolute">
+    <parent link="base_link" />
+    <child link="bg_knuckle" />
+    <origin xyz="0.9317 0.573 0.39618" />
+    <axis xyz="0 0 1" />
+    <limit effort="0" velocity="1.9198621771937625" lower="-1.0471975511965976" upper="1.0471975511965976" />
+  </joint>
+  <link name="bg_wheel">
+    <collision>
+      <origin xyz="0 0 0" rpy="1.57079633 0 0" />
+      <geometry>
+        <cylinder radius="0.37748" length="0.283" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.57079633 0 0" />
+      <geometry>
+        <cylinder radius="0.37748" length="0.27099999999999996" />
+      </geometry>
+      <material name="tire" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.57079633 0 0" />
+      <geometry>
+        <cylinder radius="0.2982092" length="0.27499999999999997" />
+      </geometry>
+      <material name="black" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.57079633 0 0" />
+      <geometry>
+        <cylinder radius="0.2038392" length="0.27899999999999997" />
+      </geometry>
+      <material name="alloy" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.57079633 0 0" />
+      <geometry>
+        <cylinder radius="0.1660912" length="0.28099999999999997" />
+      </geometry>
+      <material name="carbon" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.57079633 0 0" />
+      <geometry>
+        <cylinder radius="0.07927079999999999" length="0.283" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+    <visual>
+      <origin xyz="0.2491368 0.1385 0" rpy="0 0.22 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.215758798 0.1385 0.1245684" rpy="0 -0.303598776 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.1245684 0.1385 0.215758798" rpy="0 -0.827197551 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="1.52552292e-17 0.1385 0.2491368" rpy="0 -1.35079633 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-0.1245684 0.1385 0.215758798" rpy="0 -1.8743951 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-0.215758798 0.1385 0.1245684" rpy="0 -2.39799388 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-0.2491368 0.1385 3.05104585e-17" rpy="0 -2.92159265 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-0.215758798 0.1385 -0.1245684" rpy="0 -3.44519143 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-0.1245684 0.1385 -0.215758798" rpy="0 -3.9687902 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-4.57656877e-17 0.1385 -0.2491368" rpy="0 -4.49238898 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.1245684 0.1385 -0.215758798" rpy="0 -5.01598776 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.215758798 0.1385 -0.1245684" rpy="0 -5.53958653 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.1245684 0.14 0" rpy="0 0 0" />
+      <geometry>
+        <box size="0.075496 0.003 0.0264236" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+  </link>
+  <joint name="bg_roll" type="continuous">
+    <parent link="bg_knuckle" />
+    <child link="bg_wheel" />
+    <origin xyz="0 0.174 -0.0187" />
+    <axis xyz="0 1 0" />
+    <limit effort="0" velocity="25" />
+  </joint>
+  <link name="bd_knuckle">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.036" length="0.17" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+    <visual>
+      <origin xyz="0 -0.087 -0.0187" rpy="0 0 0" />
+      <geometry>
+        <box size="0.06 0.174 0.054" />
+      </geometry>
+      <material name="alloy" />
+    </visual>
+  </link>
+  <joint name="bd_steer" type="revolute">
+    <parent link="base_link" />
+    <child link="bd_knuckle" />
+    <origin xyz="0.9317 -0.573 0.39618" />
+    <axis xyz="0 0 1" />
+    <limit effort="0" velocity="1.9198621771937625" lower="-1.0471975511965976" upper="1.0471975511965976" />
+  </joint>
+  <link name="bd_wheel">
+    <collision>
+      <origin xyz="0 0 0" rpy="1.57079633 0 0" />
+      <geometry>
+        <cylinder radius="0.37748" length="0.283" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.57079633 0 0" />
+      <geometry>
+        <cylinder radius="0.37748" length="0.27099999999999996" />
+      </geometry>
+      <material name="tire" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.57079633 0 0" />
+      <geometry>
+        <cylinder radius="0.2982092" length="0.27499999999999997" />
+      </geometry>
+      <material name="black" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.57079633 0 0" />
+      <geometry>
+        <cylinder radius="0.2038392" length="0.27899999999999997" />
+      </geometry>
+      <material name="alloy" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.57079633 0 0" />
+      <geometry>
+        <cylinder radius="0.1660912" length="0.28099999999999997" />
+      </geometry>
+      <material name="carbon" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.57079633 0 0" />
+      <geometry>
+        <cylinder radius="0.07927079999999999" length="0.283" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+    <visual>
+      <origin xyz="0.2491368 -0.1385 0" rpy="0 0.22 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.215758798 -0.1385 0.1245684" rpy="0 -0.303598776 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.1245684 -0.1385 0.215758798" rpy="0 -0.827197551 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="1.52552292e-17 -0.1385 0.2491368" rpy="0 -1.35079633 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-0.1245684 -0.1385 0.215758798" rpy="0 -1.8743951 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-0.215758798 -0.1385 0.1245684" rpy="0 -2.39799388 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-0.2491368 -0.1385 3.05104585e-17" rpy="0 -2.92159265 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-0.215758798 -0.1385 -0.1245684" rpy="0 -3.44519143 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-0.1245684 -0.1385 -0.215758798" rpy="0 -3.9687902 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="-4.57656877e-17 -0.1385 -0.2491368" rpy="0 -4.49238898 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.1245684 -0.1385 -0.215758798" rpy="0 -5.01598776 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.215758798 -0.1385 -0.1245684" rpy="0 -5.53958653 0" />
+      <geometry>
+        <box size="0.1019196 0.004 0.0226488" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual>
+      <origin xyz="0.1245684 -0.14 0" rpy="0 0 0" />
+      <geometry>
+        <box size="0.075496 0.003 0.0264236" />
+      </geometry>
+      <material name="gold" />
+    </visual>
+  </link>
+  <joint name="bd_roll" type="continuous">
+    <parent link="bd_knuckle" />
+    <child link="bd_wheel" />
+    <origin xyz="0 -0.174 -0.0187" />
+    <axis xyz="0 1 0" />
+    <limit effort="0" velocity="25" />
+  </joint>
+  <link name="upper_mount" />
+  <joint name="upper_mount_joint" type="fixed">
+    <parent link="deck" />
+    <child link="upper_mount" />
+    <origin xyz="0 0 0.5341" />
+  </joint>
+  <link name="socket_0">
+    <visual>
+      <origin xyz="0 0 -0.0085" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.066" length="0.017" />
+      </geometry>
+      <material name="alloy" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.028" length="0.002" />
+      </geometry>
+      <material name="black" />
+    </visual>
+  </link>
+  <joint name="socket_0_joint" type="fixed">
+    <parent link="upper_mount" />
+    <child link="socket_0" />
+    <origin xyz="-0.77 0.285 0" />
+  </joint>
+  <link name="socket_1">
+    <visual>
+      <origin xyz="0 0 -0.0085" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.066" length="0.017" />
+      </geometry>
+      <material name="alloy" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.028" length="0.002" />
+      </geometry>
+      <material name="black" />
+    </visual>
+  </link>
+  <joint name="socket_1_joint" type="fixed">
+    <parent link="upper_mount" />
+    <child link="socket_1" />
+    <origin xyz="-0.77 -0.285 0" />
+  </joint>
+  <link name="socket_2">
+    <visual>
+      <origin xyz="0 0 -0.0085" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.066" length="0.017" />
+      </geometry>
+      <material name="alloy" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.028" length="0.002" />
+      </geometry>
+      <material name="black" />
+    </visual>
+  </link>
+  <joint name="socket_2_joint" type="fixed">
+    <parent link="upper_mount" />
+    <child link="socket_2" />
+    <origin xyz="0.77 0.285 0" />
+  </joint>
+  <link name="socket_3">
+    <visual>
+      <origin xyz="0 0 -0.0085" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.066" length="0.017" />
+      </geometry>
+      <material name="alloy" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.028" length="0.002" />
+      </geometry>
+      <material name="black" />
+    </visual>
+  </link>
+  <joint name="socket_3_joint" type="fixed">
+    <parent link="upper_mount" />
+    <child link="socket_3" />
+    <origin xyz="0.77 -0.285 0" />
+  </joint>
+  <link name="laser" />
+  <joint name="laser_joint" type="fixed">
+    <parent link="base_link" />
+    <child link="laser" />
+    <origin xyz="0 0 1.65" />
+  </joint>
+</robot>

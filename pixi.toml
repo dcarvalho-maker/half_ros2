@@ -1,0 +1,31 @@
+[workspace]
+name = "half_ros2"
+version = "0.1.0"
+channels = ["https://prefix.dev/robostack-jazzy", "conda-forge"]
+platforms = [{ name = "osx-arm64-macos-14-0", subdir = "osx-arm64", macos = "14.0" }]
+
+
+[dependencies]
+ros-jazzy-ros-base = "*"
+ros-jazzy-robot-state-publisher = "*"
+ros-jazzy-rviz2 = "*"
+ros-jazzy-rmw-cyclonedds-cpp = "*"
+colcon-common-extensions = "*"
+pytest = "*"
+
+[tasks]
+build = "colcon build --base-paths src"
+[activation.env]
+ROS_AUTOMATIC_DISCOVERY_RANGE = "LOCALHOST"
+RMW_IMPLEMENTATION = "rmw_cyclonedds_cpp"
+ROS_DOMAIN_ID = "42"
+ROS_HOME = "$PIXI_PROJECT_ROOT/.ros"
+
+[tasks.sim]
+cmd = "bash scripts/overlay.sh ros2 launch half_sim sim.launch.py"
+
+[tasks.check]
+cmd = "bash scripts/overlay.sh python -m pytest -q src/half_sim/test"
+
+[tasks.smoke]
+cmd = "bash scripts/overlay.sh python scripts/smoke.py"

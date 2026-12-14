@@ -1,0 +1,17 @@
+controller_manager:
+  ros__parameters:
+    update_rate: 50
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+    position_group:
+      type: forward_command_controller/ForwardCommandController
+    velocity_group:
+      type: forward_command_controller/ForwardCommandController
+position_group:
+  ros__parameters:
+    joints: [deck_lift, ag_steer, ad_steer, bg_steer, bd_steer]
+    interface_name: position
+velocity_group:
+  ros__parameters:
+    joints: [ag_roll, ad_roll, bg_roll, bd_roll]
+    interface_name: velocity
