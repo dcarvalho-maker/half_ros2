@@ -1,10 +1,46 @@
 # HALF · Guide de prise en main
 
-La mule transporte un module de travail appelé **UpperHALF**. Le même socle peut porter un plateau, un sac, une servante ou des capteurs. Un partenaire peut développer son module sans réécrire le pilotage. Notre premier objectif est un trajet reproductible sous surveillance, avec possibilité de reprendre la main.
+[English](../README.md) · [halfplatform.com](https://www.halfplatform.com/?lang=fr) · [Configurateur 3D](https://half-configurateur.vercel.app/?lang=fr) · [Essayer le simulateur](https://www.halfplatform.com/ros2/lab?lang=fr&model=v20) · [Rejoindre Discord](https://discord.gg/JHdwrA8pCT)
+
+**HALF est un robot électrique modulaire conçu pour transporter des charges.** Imaginons un village où le même véhicule livre des produits frais le matin et transporte les outils des agents d’entretien l’après-midi.
+
+**HALF**, c’est la base mobile, la « mule ». **[UpperHALF](UPPERHALF.md)**, c’est le module que vous concevez pour votre métier. La mule n’a ni avant ni arrière fixes. Dans une ruelle, elle peut entrer côté **A** et repartir côté **B** sans faire demi-tour.
+
+**David Carvalho**, fondateur de HALF, porte le projet. Pour proposer un terrain d’essai, une collaboration de recherche ou un équipement à développer ensemble, écrivez à [contact@agentshift.pro](mailto:contact@agentshift.pro).
+
+## Pourquoi ouvrir le projet
+
+Un atelier qui conçoit une servante devrait pouvoir réutiliser le pilotage mis au point par un laboratoire de robotique. La personne qui s’en sert au quotidien doit pouvoir leur montrer ce qui manque sur le terrain. Nous partageons le code ROS 2, les géométries simplifiées et les tests pour que chacun puisse refaire la même expérience avant même de disposer d’une mule physique.
+
+Ces résultats guideront la mise au point de la première mule physique. Nous voulons que deux équipes puissent reproduire la même livraison sous surveillance, côté A ou côté B en tête. L’opérateur doit pouvoir reprendre la main à tout moment. La [feuille de route](ROADMAP.md) distingue les essais en simulation des mesures qu’il faudra faire sur le prototype.
+
+Nous voulons aussi faire de HALF un compagnon qui inspire confiance. Comment peut-il montrer sans parler qu’il attend un membre du groupe resté en arrière ? Roboticiens, artistes, designers de personnages et musiciens peuvent inventer [un regard, une lumière ou quelques notes](COMPANION.md) qui donnent à chaque HALF sa personnalité. Essayez le même signal sans le son et demandez autour de vous ce que chacun a compris.
+
+**Version 0.2.0 · Simulation uniquement.** Le code et les modèles simplifiés sont disponibles sous [licence Apache 2.0](../LICENSE). Les plans de fabrication et les fichiers propriétaires des fournisseurs restent hors du dépôt. Le kit ne pilote aucun matériel.
+
+## Essayer HALF sans installation
+
+Le [configurateur 3D](https://half-configurateur.vercel.app/?lang=fr) permet d’explorer les dimensions des trois modèles. Pour tester leur comportement, ouvrez l’un des liens ci-dessous. Le simulateur fonctionne directement dans le navigateur.
+
+| Lancer la simulation | Première expérience |
+| --- | --- |
+| [4 roues](https://www.halfplatform.com/ros2/lab?lang=fr&model=v20) · `v20` | Choisissez **UpperHALF → Caisson froid → Départ côté B**. Observez les quatre cônes se verrouiller. La mule alimente le caisson qui lui renvoie sa température. Recommencez côté A. |
+| [3 roues](https://www.halfplatform.com/ros2/lab?lang=fr&model=v33) · `v33` | En vue de dessus, maintenez **Courbe**. La roue côté B braque tandis que les deux roues côté A restent parallèles. |
+| [4 bras](https://www.halfplatform.com/ros2/lab?lang=fr&model=v20b4) · `v20b4` | Choisissez la vue **Bras** et maintenez **Latéral**. Les bras pivotent pour permettre un déplacement de côté. |
+
+Les [dix profils géométriques](MECHANICS.md#reference-profiles) partagent le même repère. Dans le dépôt, vous pouvez [faire varier la longueur des bras](MECHANICS.md#why-arm-length-matters) pour étudier l’amplitude du levage ou [ajouter une géométrie](MECHANICS.md#add-a-geometry).
+
+## De Discord au dépôt GitHub
+
+1. **Discutez d’un besoin sur [le Discord de HALF](https://discord.gg/JHdwrA8pCT).** Un croquis, un usage ou une question suffisent. Selon le sujet, rejoignez `#mecanique`, `#ros2-control`, `#pilotage`, `#upperhalf` ou `#compagnon`. Partagez vos résultats dans `#essais`.
+2. **Gardez une trace sur GitHub.** [Consultez les sujets ouverts](https://github.com/dcarvalho-maker/half_ros2/issues) ou [créez une issue](https://github.com/dcarvalho-maker/half_ros2/issues/new) en français ou en anglais. Précisez le modèle, les étapes, le résultat attendu et ce que vous avez observé. Une personne absente de la discussion doit pouvoir refaire l’essai. Vous pouvez commencer directement sur GitHub.
+3. **Partagez la solution.** Dans une [pull request](../CONTRIBUTING.md), reliez le test, le modèle ou la correction de documentation à l’issue. Publiez le lien GitHub dans le salon d’origine pour que chacun puisse essayer.
+
+**Premier défi collectif.** L’[exemple d’approche d’un mur](../README.md#first-robot-behavior) fonctionne côté B. Peut-on reproduire l’approche côté A, s’arrêter avec le lidar à 2,2 m du mur et vérifier la réaction si les mesures cessent d’arriver ?
 
 ## Voir HALF bouger
 
-Sur Mac Apple Silicon, installer [Pixi](https://pixi.prefix.dev/latest/installation/), puis ouvrir le Terminal dans le dossier du dépôt. Sous Ubuntu 24.04, suivre [l'installation ROS 2 Jazzy](../README.md#first-drive-on-ubuntu-2404).
+Pour modifier les modèles et exécuter vos propres nœuds ROS 2, installez le kit localement. Sous Ubuntu 24.04, suivez les [instructions pour ROS 2 Jazzy](../README.md#first-drive-on-ubuntu-2404). Sur Mac Apple Silicon, installez [Pixi](https://pixi.prefix.dev/latest/installation/), clonez le dépôt et ouvrez le Terminal dans le dossier `half_ros2`.
 
 ```bash
 pixi install --locked
@@ -15,6 +51,8 @@ pixi run sim web:=true
 Ouvrir [la console](http://127.0.0.1:8848/). Maintenir **B**, relâcher, puis maintenir **A**. Ces lettres restent sur les mêmes extrémités. L’une ou l’autre prend la tête. Maintenir **Pivot** pour voir les roues s’aligner et le véhicule tourner. Le levage déplace le plateau. La molette rapproche le modèle. **Activer le son** puis **Retrouvailles** joue la réponse à un retour dans le groupe.
 
 La liste permet d’examiner dix profils. Le profil actif porte la mention ROS. Pour en piloter un autre, arrêter avec Ctrl+C puis lancer par exemple `pixi run sim profile:=v33 web:=true`. Sur la V33, la paire de roues fixes et le monobras directeur imposent une trajectoire en courbe. Pour un module de fret, utiliser `pixi run sim upper:=cargo web:=true`.
+
+Si l’exemple d’approche du mur affiche `Stale laser scan`, il n’a reçu aucune mesure valide dans l’axe de déplacement depuis plus de 350 ms. Dans le même domaine ROS, vérifier la fréquence du [lidar virtuel](CONTROL.md) avec `ros2 topic hz /scan` (sur Mac, `pixi run bash scripts/overlay.sh ros2 topic hz /scan`). Quand elle est stable autour de 10 Hz, replacer la mule au point de départ avant de relancer l’essai.
 
 ## Essayer la mission froid
 

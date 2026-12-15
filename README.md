@@ -1,18 +1,53 @@
 # HALF · ROS 2
 
-**One mobile base, interchangeable work modules, either end leading.** Build a steering controller, a new UpperHALF payload or a behavior for a logistics mule. Test it in a small virtual room before you need a vehicle.
+[Français](docs/FR.md) · [halfplatform.com](https://halfplatform.com/) · [3D configurator](https://half-configurateur.vercel.app/?lang=en) · [Try the simulator](https://www.halfplatform.com/ros2/lab?lang=en&model=v20) · [Join Discord](https://discord.gg/JHdwrA8pCT)
 
-[Français](docs/FR.md) · [Mechanics](docs/MECHANICS.md) · [ROS interfaces](docs/CONTROL.md) · [UpperHALF](docs/UPPERHALF.md) · [Energy](docs/ENERGY.md) · [Electronics](docs/SYSTEMS.md) · [Companion](docs/COMPANION.md) · [First contributions](CONTRIBUTING.md)
+**HALF is a modular electric robot for carrying loads.** Imagine a village where the same small vehicle delivers chilled food in the morning and carries a maintenance crew’s tools in the afternoon.
 
-![HALF V20 running in the local ROS 2 console](docs/mule.jpg)
+**HALF** is the mobile base, or mule. **[UpperHALF](docs/UPPERHALF.md)** is the interchangeable module you design for the job. Either end, **A** or **B**, can lead, so the mule can leave a narrow lane without turning around.
 
-**Simulation preview 0.2.0** · ROS 2 Jazzy · Apache-2.0 · No hardware driver. Geometry comes from the HALF design studies. Wheel contact, loading, power, brakes and safety functions have no physical validation here. Keep this workspace on a separate ROS domain from machinery.
+**David Carvalho**, founder of HALF, leads the project. For field trials, research or a module you want to build together, write to [contact@agentshift.pro](mailto:contact@agentshift.pro).
+
+## Why we are building in the open
+
+A workshop building a tool cart should be able to reuse a steering controller developed in a university lab. A field operator should be able to show both teams where it falls short. We share the ROS 2 code, simplified geometry and tests so anyone can run the same experiment before they have a physical mule.
+
+The results will guide the first physical mule. We want two teams to reproduce the same supervised delivery with either end leading. The operator must be able to take over at any point.
+
+We also want HALF to be a companion people can trust. How could it show, without speaking, that it is waiting for someone who has fallen behind? Roboticists, character designers and musicians can give each HALF a distinctive [gaze, light pattern or musical phrase](docs/COMPANION.md). Try a cue with the sound off and see what people understand.
+
+**Simulation preview 0.2.0** · ROS 2 Jazzy · [Apache 2.0](LICENSE). This kit has no hardware driver. Wheel contact, loads, power, braking and safety functions have not been validated on a vehicle. Keep this workspace on a separate ROS domain from machinery.
+
+[Browser experiments](#what-to-try) · [How to contribute](#from-discord-to-github) · [Ubuntu 24.04](#first-drive-on-ubuntu-2404) · [Apple Silicon](#apple-silicon) · [Roadmap](docs/ROADMAP.md)
+
+![Four-wheel HALF mule in the local ROS 2 console](docs/mule.jpg)
 
 ## What to try
 
-* **UpperHALF** on the V20 mule has four virtual seats, latches, identification, a power budget and a two-way data link. Try the passive tray and seven active devices. Run a cold delivery from either end. Measure the energy spent by the mule and by the box.
-* **Énergie** compares the drive estimates across ten profiles. Change the virtual pack group, payload or grade. A hot exchange and a low-charge trip can be replayed on the bench.
-* **Système** shows the software and interfaces expected on each device. Interrupt a heartbeat, inspect diagnostics and rearm. Build an [independent device](examples/scale.py) with two ROS topics.
+Explore dimensions in the [3D configurator](https://half-configurateur.vercel.app/?lang=en). Then open a model below to try it in your browser. The web simulator runs without installing ROS 2. Clone this repository to change the models, run ROS nodes and test your own code.
+
+| Start a simulation | First experiment |
+| --- | --- |
+| [4 wheels](https://www.halfplatform.com/ros2/lab?lang=en&model=v20) · `v20` | Choose **UpperHALF → Cold box → Start from B**. Four cones lock into place. HALF powers the box and the box reports its temperature. Repeat from A. |
+| [3 wheels](https://www.halfplatform.com/ros2/lab?lang=en&model=v33) · `v33` | In the top view, hold **Curve**. Watch the single wheel at B steer while the pair at A stays parallel. |
+| [4 arms](https://www.halfplatform.com/ros2/lab?lang=en&model=v20b4) · `v20b4` | Choose **Arms** and hold **Side**. Watch the arms swing out for sideways travel. |
+
+The [ten geometry profiles](docs/MECHANICS.md#reference-profiles) share a coordinate system. [Change the arm length](docs/MECHANICS.md#why-arm-length-matters) to study lift travel or [add a geometry](docs/MECHANICS.md#add-a-geometry) of your own.
+
+## From Discord to GitHub
+
+1. **Discuss an idea on [HALF’s Discord](https://discord.gg/JHdwrA8pCT).** Bring a sketch, a use case or a question. Try `#mecanique`, `#ros2-control`, `#pilotage`, `#upperhalf` or `#compagnon`. Share trial results in `#essais`.
+2. **Record the experiment on GitHub.** [Find an issue](https://github.com/dcarvalho-maker/half_ros2/issues) or [open one](https://github.com/dcarvalho-maker/half_ros2/issues/new) in English or French. Describe the model, steps, expected result and what happened. Include enough detail for someone outside Discord to repeat it. You can start here without joining the server.
+3. **Share what worked.** Link the issue in a [pull request](CONTRIBUTING.md) with a test, a model or a documentation change. Bring the GitHub link back to the discussion so others can try it.
+
+**A first challenge.** The [wall approach example](#first-robot-behavior) drives with B leading. Can you repeat it with A leading, stop with the lidar 2.2 m from the wall and show what happens if the scans stop arriving?
+
+## Inside the ROS 2 kit
+
+* **[UpperHALF](docs/UPPERHALF.md)** on the four-wheel mule supports a passive tray and seven active devices. Try the latches, identification, power budget and two-way data link.
+* **[Energy](docs/ENERGY.md)** compares drive estimates across ten profiles. Change the virtual battery group, payload or grade. Replay a battery swap or a low-charge trip.
+* **[Electronics](docs/SYSTEMS.md)** shows the expected software and links for each device. Interrupt a heartbeat, inspect diagnostics and rearm. Build an [independent scale](examples/scale.py) with two ROS topics.
+* **[Control](docs/CONTROL.md)** covers wheel commands, control authority, feedback and the ROS 2 Control mock bench.
 
 ![Four point interface and virtual cold box](docs/upper.jpg)
 
@@ -49,7 +84,7 @@ pixi run sim web:=true
 
 ## Run a complete mission
 
-Open the [local console](http://127.0.0.1:8848/) with the default mule stationary at its initial pose. Select **UpperHALF → Caisson froid → Départ côté B**. Wait for pickup, cooling, a one-metre outbound drive, return and separation. Check the distance and Wh in the panel. Try the same cycle from A. **Stop** interrupts the test. The browser only connects to a simulator you have launched locally.
+Open the [local console](http://127.0.0.1:8848/) with the default mule stationary at its initial pose. Select **UpperHALF → Caisson froid → Départ côté B**. Wait for pickup, cooling, a one-metre outbound drive, return and separation. Check the distance and Wh in the panel. Try the same cycle from A. **Stop** interrupts the test. This console connects to the ROS 2 simulator running on your computer.
 
 Read the [exchange protocol](docs/UPPERHALF.md) to create another module, or follow [the power budget](docs/ENERGY.md) and [system map](docs/SYSTEMS.md). All assumed physical values are scenario inputs.
 
@@ -65,6 +100,8 @@ ros2 run half_sim approach
 ```
 
 [Read the small example](src/half_sim/half_sim/approach.py). It asks for motion authority, observes the middle laser beam and slows near the wall. The target is 2.2 m from the **sensor origin**, with 25 mm tolerance on the approach side. Press **Stop** to interrupt. It demonstrates feedback in an empty room. It cannot find a real dock or avoid people.
+
+If the example reports `Stale laser scan`, it has gone more than 350 ms without a valid reading along the approach axis. In the same ROS domain, check the [scan topic](docs/CONTROL.md) with `ros2 topic hz /scan` (on Mac, `pixi run bash scripts/overlay.sh ros2 topic hz /scan`). Expect about 10 Hz. Restore the initial pose and start a fresh run once the readings are steady.
 
 ## More experiments
 
@@ -97,6 +134,6 @@ The smoke test launches a separate domain with a V20 and cargo, checks transform
 
 ## Where the project is heading
 
-The first field goal is an unloaded mule that an operator can steer and stop reliably, then a repeatable, supervised transport cycle with a known module. The [roadmap](docs/ROADMAP.md) separates experiments, measurements needed from the prototype, and future autonomy. [Open a focused issue](https://github.com/dcarvalho-maker/half_ros2/issues/new) with a profile, command and observable success criterion.
+The first field goal is an unloaded mule that an operator can steer and stop reliably, then a repeatable, supervised transport cycle with a known module. The [roadmap](docs/ROADMAP.md) separates experiments, measurements needed from the prototype, and future autonomy.
 
 Source and simplified models are distributed under [Apache 2.0](LICENSE). The browser bundles [Three.js under MIT](src/half_sim/web/THREE-LICENSE.txt). No production CAD, proprietary vendor files or private project documents are distributed.
