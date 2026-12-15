@@ -5,6 +5,7 @@ from time import monotonic
 import rclpy
 from geometry_msgs.msg import Twist
 from rclpy.executors import ExternalShutdownException
+from rclpy.impl.implementation_singleton import rclpy_implementation as _rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Bool, Float64, Float64MultiArray, String
@@ -115,6 +116,10 @@ def run(factory):
         rclpy.spin(node)
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
+    except _rclpy.RCLError as exc:
+        # SIGINT may invalidate the context while spin is creating a wait set.
+        if rclpy.ok() or 'context is not valid' not in str(exc):
+            raise
     finally:
         node.destroy_node()
         rclpy.try_shutdown()

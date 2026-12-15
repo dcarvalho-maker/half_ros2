@@ -2,6 +2,8 @@
 
 Start with a need you have seen in the field, an observation in the [browser simulator](https://www.halfplatform.com/ros2/lab?lang=en&model=v20) or a change you want to test. A drawing, a measurement or a clearer nonverbal cue can be useful before anyone writes code.
 
+[Try a ten-minute character or engineering exercise](docs/CONTRIBUTIONS.md) · [Run a study](docs/WORKSHOP.md)
+
 ## From a conversation to a reproducible test
 
 On [HALF’s Discord](https://discord.gg/JHdwrA8pCT), discuss ideas in the relevant channel and share experiments in `#essais`. On GitHub, [look for a related issue](https://github.com/dcarvalho-maker/half_ros2/issues) or [open one](https://github.com/dcarvalho-maker/half_ros2/issues/new) in English or French. Discord is optional. Summarize the experiment in the issue so others can reproduce it without access to the chat. Share the issue link back in the channel.

@@ -18,6 +18,7 @@ Values in metres from HALF studies, rounded. Four-wheel spacing and track are me
 | v31 | 3 | 1.100 × .770 | .385 | .400 × .130 | ±95° | −30…40 | folding bag envelope |
 | v32 | 3 | .900 × .670 | .335 | .400 × .130 | ±95° | fixed | compact mail |
 | v33 | 3 | .900 × .670 | .335 | .400 × .130 | ±92° | −30…30 | single bag |
+| v33base | 3 | .900 × .670 | .335 | .400 × .130 | ±92° | −30…30 | same geometry, bare deck for gestures |
 | v34 | 4 | 1.8634 × 1.146 | .174 | .755 × .283 | ±35° | −60…120 | service cart |
 | long3 | 3 | 2.920 × 1.084 | 0 | .700 × .150 | ±32° | fixed | abstract long-base study |
 
@@ -26,6 +27,18 @@ Values in metres from HALF studies, rounded. Four-wheel spacing and track are me
 The V20 uses separate steering and rolling axes at each corner. Its nominal wheel centre track is 1.494 m. The outward swing arms on V20B2 allow lateral travel when all four reach 90°. The V20B4 shares that chassis. V29 uses the demonstrated steering range. V34 has a reduced range. The fixed A pair on the postal family rolls freely in the reference concept. The driven B wheel rotates with the single arm. V32 removes lift, V33 restores it. The long-base study collapses an inclined fork to a planar steering axis. Its tyre width and mounts are placeholders. Compact body shapes, feet, seals, bags, tools, batteries, seats and support arms are envelopes. Sensor visibility and self-intersection are not tested by the primitive solids.
 
 The V20 design study uses upper and lower sandwich plates, removable energy cartridges, independent suspension arms and a movable spring attachment for height and attitude. V20 shows 14 cartridge faces, V33 two. The [energy trial](ENERGY.md) selects active packs separately. Load capacity, sprung mass and fatigue remain unverified. One height command drives the modeled arms. Body pitch and roll are still outside this model. The nominal 60° limit enables the calculated 58.4° spin. Earlier mechanical studies showed possible motor and arm interference below that limit. Measure the actual clearance before treating it as achievable. The collision tags are partial. Zero URDF effort values stand for unspecified actuator limits. No inertias are inferred.
+
+## What the chassis shapes represent
+
+| Family | Represented in the model | Still to establish |
+| --- | --- | --- |
+| 4 wheels · v20, v29, v34 | Two simplified sandwich skins, centre body, arm anchors and steering pivots. The powered exchange study uses v20. | Materials, core, structural load path, fixings, production section sizes and joint interference. |
+| 4 arms · v20b2, v20b4 | Swing-arm axes, a simplified central frame and envelope. The sensing variant includes external support shapes. | Tube shapes and connections, bracket tolerances, harness routing and measured swept volume. |
+| 3 wheels · v30–v33, v33base, long3 | Axles, single steering arm or fork, body and work-module envelopes. | Production chassis construction, stiffening, masses, compliant joints and wheel clearances. |
+
+A tubular frame is a candidate way to carry loads in a future mule. A box primitive, a visible panel or an accessory rail cannot establish a production frame topology. No variant here specifies tubes, welding, laminate schedules or structural approval. Mark an assumption as measured only when you have permission to share its source, profile and uncertainty.
+
+Try the [aisle and suspension experiments](WORKSHOP.md) to separate the swept geometry of the swing-arm base, the steering-arm lift range and the quasi-static loads at each wheel. These experiments leave the live URDF unchanged.
 
 ## Why arm length matters
 

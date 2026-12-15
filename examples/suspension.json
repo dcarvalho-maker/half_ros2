@@ -1,0 +1,10 @@
+{
+  "version": "half.trial/1",
+  "case": "terrain",
+  "inputs": {
+    "arm_mm": 400,
+    "payload_kg": 90,
+    "cross_pct": 5,
+    "bump_mm": 12
+  }
+}

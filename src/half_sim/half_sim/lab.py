@@ -6,6 +6,8 @@ from .energy import Bank, Energy, FAMILIES, MAX_PACKS, number
 from .upper import Dock, FEET
 from .systems import LINKS
 from .world import advance
+from .companion import Companion
+from .posture import Posture, order
 
 FAULTS = ('heartbeat', 'identity', 'overload', 'reserve', 'temperature') + tuple(
     kind+'_'+foot for kind in ('contact', 'lock') for foot in FEET) + tuple('link_'+k for k in LINKS)
@@ -45,6 +47,32 @@ class Lab:
         self.moving = False
         self.last = dict(seq=0, op='', error='')
         self.rejected = None
+        self.events = []
+        self._change = None
+        self.elapsed_s = 0.
+        self._lead = 'B'
+        self.friend = Companion()
+        self.body = Posture()
+        self.cue = {}
+
+    def record(self, out, dt):
+        """Record state transitions at physics rate, including staggered locks."""
+        d, e = self.dock, self.energy
+        self.elapsed_s += dt
+        if abs(out.twist[0]) > .001:
+            self._lead = 'B' if out.twist[0] > 0. else 'A'
+        change = (d.phase, tuple(d.contacts), tuple(d.locks), d.bus and d.last_rx is not None,
+                  d.powered, d.task, self.fault, self.cycle.phase, out.status, self._lead)
+        if self._change == change:
+            return
+        self._change = change
+        self.events.append(dict(t_s=round(self.elapsed_s, 3), end=self._lead,
+                                module=d.module['id'] if d.module else None,
+                                phase=d.phase, contacts=list(d.contacts), locks=list(d.locks),
+                                data=bool(change[3]), powered=d.powered, draw_w=d.draw,
+                                reading=dict(d.reading), upper_wh=round(e.upper_wh, 6),
+                                status=out.status, fault=self.fault, cycle=self.cycle.phase))
+        del self.events[:-48]
 
     @property
     def fault(self):
@@ -52,7 +80,24 @@ class Lab:
 
     @property
     def blocked(self):
-        return bool(self.fault or self.dock.blocked)
+        return bool(self.fault or self.dock.blocked or self.body.held)
+
+    def say(self, text, authority, now):
+        """The simulator can stop but cannot start driving from a phrase."""
+        intent = order(text)
+        if intent == 'down':
+            self.cycle.cancel(self.dock, 'interrupted')
+            self.dock.stop()
+            authority.clear()
+            self.body.stop()
+            self.friend.until = 0.
+        elif intent == 'up':
+            if self.body.held:
+                authority.clear()
+                self.body.stand()
+        elif not self.body.held and isinstance(text, str) and len(text)<=80:
+            self.friend.hear(text, now=now)
+        return intent
 
     def command(self, cmd, pose, lift, halted=False, now=None):
         if now is not None:
@@ -74,9 +119,12 @@ class Lab:
         if op == 'stop':
             self.cycle.cancel(d, 'interrupted')
             d.stop()
+            self.friend.until = 0.
             return
         if halted:
             raise ValueError('halted')
+        if self.body.held and op not in ('fault','recover'):
+            raise ValueError('stand_first')
         if self.link == 'waiting':
             raise ValueError('waiting')
         if op == 'fault':
@@ -164,7 +212,7 @@ class Lab:
                 d.fail('interrupted')
             height = before
         else:
-            height = d.step(dt, now, before, height, e.c.port_budget_w)
+            height = d.step(dt, now, before, before if self.body.held else height, e.c.port_budget_w)
         if self.blocked:
             authority.clear()
         if self.fault:
@@ -196,4 +244,8 @@ class Lab:
             out.status = 'halted'
         self.moving = any(abs(v) > 1e-7 for v in out.rates)
         e.integrate(work, dt, hypot(*out.twist[:2]))
+        stance = ('stand' if self.body.rising else 'crouch') if self.body.held else ''
+        self.cue = self.friend.state(out.status, out.twist, now=now, stance=stance)
+        self.cue['body'] = self.body.step(self, authority, drive, height, out, self.cue, dt)
+        self.record(out, dt)
         return out, height, pose

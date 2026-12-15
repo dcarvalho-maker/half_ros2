@@ -3,6 +3,13 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  expression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the score editor, silent beats and sample files
+        run: node --test scripts/test_scores.mjs
   simulation:
     runs-on: ubuntu-24.04
     container: ros:jazzy-ros-base
@@ -27,6 +34,7 @@ jobs:
           python3 -m pytest -q src/half_sim/test
           python3 scripts/smoke.py
           python3 scripts/exchange_test.py
+          python3 scripts/workshop_test.py
       - name: Check mock hardware
         run: |
           source /opt/ros/jazzy/setup.bash

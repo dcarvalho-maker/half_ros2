@@ -19,7 +19,7 @@ const actions = {cool:'Activer le froid',inventory:'Faire l’inventaire',unload
 const errors = {
   invalid:'Paramètres à vérifier.', mixed_packs:'Échange refusé. Choisir la même capacité.',
   last_pack:'Il faut au moins deux cartouches pour en échanger une en service.',
-  stop_first:'Arrêter le mouvement avant cette opération.', busy:'Transfert en cours.',
+  stand_first:'Choisissez Debout dans Piloter avant de reprendre.', stop_first:'Arrêter le mouvement avant cette opération.', busy:'Transfert en cours.',
   not_ready:'Attendre que le module soit prêt.',undock_first:'Déposer le module avant de changer de lot.',
   align:'Recentrer la mule à la station.',port_overload:'Puissance demandée hors budget.',
   heartbeat:'Le module ne répond plus. Alimentation coupée.', identity:'Identité du module incompatible.',
@@ -281,12 +281,12 @@ export function laboratory({current,equipment,devices,input,release,inspect}){
       setup=true
     }
     const fault=io.link_fault||p.fault||u.fault
-    const disable=!!(fault||u.blocked||!io.started||s.status==='halted')
+    const disable=!!(fault||u.blocked||s.cue?.body?.held||!io.started||s.status==='halted')
     for(const b of document.querySelectorAll('[data-cmd]'))b.disabled=disable||b.dataset.available==='false'
     $('lift').disabled=disable||!!u.cycle?.active||$('lift').min===$('lift').max
     $('reset').disabled=disable||!!u.cycle?.active
     if(disable)release()
-    text('state',labels[s.status]||s.status||'')
+    text('state',s.cue?.body?.held?'Arrêt maintenu':labels[s.status]||s.status||'')
     if(!$('lift').matches(':active')&&document.activeElement!==$('lift'))$('lift').value=Math.round((s.joints?.deck_lift||0)*1000)
     const newIncident=!!fault&&$('incident').hidden
     $('incident').hidden=!fault
@@ -307,7 +307,7 @@ export function laboratory({current,equipment,devices,input,release,inspect}){
     if(performance.now()>noticeUntil)$('notice').hidden=true
     text('briefWh',fmt(p.soc*100,1)+' %')
     text('briefW',fmt(p.pack_w)+' W')
-    text('briefTask',fault?'Défaut':p.low?'Charge basse':u.cycle?.active?'Mission froid':u.id?labels[u.phase]:sourceName[io.source])
+    text('briefTask',fault?'Défaut':p.low?'Charge basse':s.cue?.body?.held?'Arrêt maintenu':u.cycle?.active?'Mission froid':u.id?labels[u.phase]:sourceName[io.source])
     $('liveBar').classList.toggle('alert',!!fault||p.low)
     const name=u.id==='cargo'?'Plateau passif':equipment[u.id]?.title||''
     text('spec',$('spec').dataset.base.replace('base nue',u.mounted?'module fixé':'base nue'))

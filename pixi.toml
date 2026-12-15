@@ -1,6 +1,6 @@
 [workspace]
 name = "half_ros2"
-version = "0.2.0"
+version = "0.3.0"
 channels = ["https://prefix.dev/robostack-jazzy", "conda-forge"]
 platforms = [{ name = "osx-arm64-macos-14-0", subdir = "osx-arm64", macos = "14.0" }]
 

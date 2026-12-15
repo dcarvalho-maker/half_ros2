@@ -1,0 +1,10 @@
+{
+  "version": "half.trial/1",
+  "case": "warehouse",
+  "inputs": {
+    "profile": "v20b4",
+    "width_m": 2.4,
+    "obstacle": "wall",
+    "turn": "left"
+  }
+}

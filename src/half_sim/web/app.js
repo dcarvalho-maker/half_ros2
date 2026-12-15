@@ -1,5 +1,8 @@
 import * as T from './three.module.js'
-import {frameYeux, jouerSon, YEUX, SONS} from './companion.js'
+import {jouerSon, YEUX} from './companion.js'
+import {cueFrame,playScore,phraseEvent,postureLabel} from './scores.js'
+import {createWorkshop,sections} from './workshop.js'
+import {mountDisplays,room} from './sight.js'
 import {laboratory} from './lab.js'
 import {trayView} from './tray.js'
 
@@ -37,6 +40,9 @@ grid.material.transparent=true
 grid.material.opacity=.19
 scene.add(grid)
 let angles=[-.94,.54], zoom=1, active, robot, joints={}, state={}, sound, sequence, held, drag
+const world=room(T,scene)
+let displays, onboard='', cueStart=0, cancelSong, received=0
+const caption=key=>({v20:'4 roues',v33:'3 roues',v33base:'3 roues · base nue',v20b4:'4 bras',v20b2:'4 bras · base nue'}[key]||models[key].name)
 const targets = new T.Vector3()
 const v = str => str.split(' ').map(Number)
 function build(key){
@@ -88,16 +94,18 @@ function build(key){
     const c=document.createElement('canvas')
     c.width=c.height=160
     const ctx=c.getContext('2d')
-    ctx.fillStyle='#ffcb7c';ctx.font='600 80px sans-serif';ctx.textAlign='center';ctx.fillText(end,80,110)
+    ctx.fillStyle='#c1b7ff';ctx.font='600 80px sans-serif';ctx.textAlign='center';ctx.fillText(end,80,110)
     const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace
     const tag=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false}))
     tag.position.set((end==='A'?-1:1)*(p.span/2+p.radius+.29),0,.19)
     tag.renderOrder=10;tag.scale.setScalar(.38);robot.add(tag)
   }
+  displays=mountDisplays(T,robot)
   scene.add(robot)
   $('model').value=key
-  $('meta').textContent=key.toUpperCase()+'   /   '+p.wheels+' roues   /   '+p.family
-  $('title').textContent=p.name.split(' · ')[0]
+  $('meta').textContent='HALF   /   '+p.family
+  $('title').textContent=caption(key)
+  document.querySelectorAll('[data-camera]').forEach(b=>b.hidden=key!==current)
   $('spec').textContent=(p.wheels===4?'Pivots ':'Essieux ')+Math.round(p.span*1000)+' mm · Ø '+Math.round(p.radius*2000)+' mm · '+(p.upper==='none'?'base nue':p.upper)
   $('spec').dataset.base=$('spec').textContent
   $('lab').hidden=key!==current
@@ -121,11 +129,26 @@ function build(key){
   $('orbit').click()
   if(key===current)lab.select('pilot')
 }
-for(const [id,p] of Object.entries(models)) $('model').add(new Option(id.toUpperCase()+'  ·  '+p.name+(id===current?'  • ROS':''),id))
+for(const [id,p] of Object.entries(models)) $('model').add(new Option(caption(id)+(id===current?'  • ROS':''),id))
 $('model').onchange=e=>{release();build(e.target.value)}
 $('back').onclick=()=>build(current)
+function selectCamera(end=''){
+  onboard=end
+  for(const el of document.querySelectorAll('[data-camera]'))el.setAttribute('aria-pressed',String(el.dataset.camera===end))
+  container.parentElement.classList.toggle('onboard',!!end)
+  $('cameraInfo').hidden=!end
+}
+for(const el of document.querySelectorAll('[data-camera]')){
+  el.onclick=()=>{
+    if(active!==current)return
+    if(el.dataset.camera===onboard){$('orbit').click();return}
+    $('cones').setAttribute('aria-pressed','false')
+    inspectArms(false);selectCamera(el.dataset.camera)
+  }
+}
 for(const [id,az,el,z] of [['orbit',-.94,.54,1],['top',-1.57,1.57,1],['side',-Math.PI/2,.12,1],['detail',-1.32,.19,.42]]){
   $(id).onclick=()=>{
+    selectCamera()
     $('cones').setAttribute('aria-pressed','false')
     inspectArms(false)
     angles=[az,el];zoom=z
@@ -164,10 +187,11 @@ function inspectArms(show){
 function actualArm(){
   const a=models[active].arms
   if(!a.length||$('measure').hidden)return
-  const q=(active===current&&state.joints?.ag_suspension)||0
+  const q=active===current?(shownJoints().ag_suspension||0):0
   $('actual').textContent='Entraxe '+mm(a.length)+' mm · Angle '+(q*180/Math.PI).toFixed(1).replace('.',',')+'° · Portée au sol '+mm(a.reach*Math.cos(q)+a.dz*Math.sin(q))+' mm · Déport '+mm(a.offset,0)+' mm'
 }
 $('arms').onclick=()=>{
+  selectCamera()
   $('cones').setAttribute('aria-pressed','false')
   if(!$('measure').hidden){$('orbit').click();return}
   angles=[-1.11,.68];zoom=1.07
@@ -209,6 +233,7 @@ function release(){
 function inspect(show){
   if(!show){$('orbit').click();return}
   inspectArms(false)
+  selectCamera()
   $('cones').setAttribute('aria-pressed','true')
   angles=[-.94,.37];zoom=1.16
   targets.set(0,0,1.04)
@@ -228,6 +253,59 @@ for(const b of document.querySelectorAll('[data-cmd]')){
 window.onblur=release
 document.onvisibilitychange=release
 const lab=laboratory({current,equipment,devices,input,release,inspect})
+function shownJoints(){
+  const b=state.cue?.body
+  return state.live&&performance.now()-received<600&&b?.profile===current&&b.active?b.joints:state.joints||{}
+}
+function say(key){
+  if(key==='Stop !')release()
+  if(key && active===current && state.live && performance.now()-received<600)void input('cue',key)
+}
+function attitude(){
+  const body=state.cue?.body
+  const live=state.live&&active===current&&performance.now()-received<600
+  const status=live?postureLabel(true,body):'État inconnu'
+  const space=body?.active && models[current].family!=='swing4'?' · Pose '+Math.round(body.lift_m*1000)+' mm':''
+  if($('posture').textContent!==status)$('posture').textContent=status
+  $('posture').dataset.phase=live?body?.phase||'neutral':'offline'
+  $('emotion').dataset.offset=live?space:''
+  for(const b of document.querySelectorAll('[data-cue]'))b.disabled=!live||!!body?.held
+  for(const b of document.querySelectorAll('[data-phrase]'))b.disabled=!live||(b.dataset.phrase==='Debout'&&!body?.held)
+  $('phrase').disabled=!live
+}
+const workshop=createWorkshop({
+  fr:true,
+  current:()=>({...state,profile:current,live:!!state.live&&performance.now()-received<950,
+    moving:state.speed?.some(n=>Math.abs(n)>.001)}),
+  stop:()=>$('stop').click(),
+  calculate:async request=>{
+    const r=await fetch('/study',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(request),signal:AbortSignal.timeout(5000)})
+    if(!r.ok)throw Error('Bad trial')
+    return r.json()
+  },
+  perform:key=>{
+    lab.select('pilot')
+    $('orbit').click()
+    $('emotion').scrollIntoView({block:'nearest'})
+    say(key)
+  },
+  register:async score=>{
+    const reply=state.artist?.reply
+    if(!(await input('signature',score)).ok)throw Error('Invalid signature')
+    for(let i=0;i<25;i++){
+      await new Promise(done=>setTimeout(done,90))
+      const ack=state.artist
+      if(ack && ack.reply!==reply && ack.event===(score.event||'character') && ack.name===score.name && ack.accepted)return ack
+    }
+    throw Error('No acknowledgement')
+  }
+})
+let requested=new URL(location.href).searchParams.get('workshop')
+for(const b of document.querySelectorAll('[data-workshop]'))b.onclick=()=>{
+  release()
+  if(active!==current)build(current)
+  workshop.open(b.dataset.workshop)
+}
 $('reset').onclick=()=>{release();input('reset')}
 $('lift').oninput=e=>input('lift',+e.target.value/1000)
 $('sound').onclick=async()=>{
@@ -235,20 +313,29 @@ $('sound').onclick=async()=>{
   else {sound=new AudioContext();await sound.resume();jouerSon(sound,'tic',sound.destination,.27)}
   $('sound').textContent=sound?'Couper le son':'Activer le son'
 }
-for(const b of document.querySelectorAll('[data-cue]')) b.onclick=()=>input('cue',b.dataset.cue)
+for(const b of document.querySelectorAll('[data-cue],[data-phrase]')) b.onclick=()=>say(b.dataset.cue||b.dataset.phrase)
+$('words').onsubmit=e=>{
+  e.preventDefault()
+  say(phraseEvent($('phrase').value))
+  $('phrase').value=''
+}
 const eyes=$('eyes').getContext('2d')
 function drawEyes(t){
   const cue=state.cue
   if(!cue)return
-  const frame=frameYeux(cue.eyes,t)
+  const frame=cueFrame(cue,Math.max(0,t-cueStart))
   eyes.clearRect(0,0,186,76)
   for(const [k,g] of [frame.G,frame.D].entries())g.forEach((row,j)=>row.forEach((on,i)=>{
     eyes.fillStyle=on?frame.teinte:'#273332';eyes.globalAlpha=on?frame.lum:1
     eyes.beginPath();eyes.arc(5+i*6+k*108,5+j*6,2.24,0,Math.PI*2);eyes.fill()
   }))
-  $('emotion').textContent=YEUX[cue.eyes].nom+' · '+cue.lead
+  $('emotion').textContent=(cue.signature?.name||(cue.event==='idle'&&cue.character)||YEUX[cue.eyes].nom)+' · '+cue.lead
 }
 function frame(t){
+  if(document.querySelector('.half-workshop[open]')){
+    setTimeout(()=>requestAnimationFrame(frame),100)
+    return
+  }
   const p=models[active], [az,el]=angles
   const direct=active===current
   const exploded=$('cones').getAttribute('aria-pressed')==='true'
@@ -261,11 +348,21 @@ function frame(t){
   const [x,y,a]=direct&&state.pose||[0,0,0]
   grid.position.set(-x,-y,0);robot.rotation.z=a
   tray.update(direct?state.upper:null,[x,y],exploded,!$('measure').hidden)
+  const displayed=direct?shownJoints():{}
   for(const [name,j] of Object.entries(joints)){
-    const pos=direct&&state.joints?.[j.source||name]||0
+    const pos=displayed[j.source||name]||0
     if(j.type==='prismatic')j.child.position.z=pos
     else j.child.quaternion.setFromAxisAngle(j.axis,pos)
   }
+  displays.draw(direct?state:null,!$('measure').hidden,!!onboard)
+  displays.view(camera,world,onboard,state)
+  if(onboard){
+    const age=Math.max(0,performance.now()-received)+(state.state_age_s||0)*1000
+    const stale=!state.live||age>600
+    $('cameraInfo').textContent='Vue simulée '+onboard+' · '+(stale?'Flux interrompu · état inconnu':
+      'Pose '+Math.round(age)+' ms · '+(state.cue?.lead||'—')+' en tête')
+    container.classList.toggle('stale',stale)
+  }else container.classList.remove('stale')
   renderer.render(scene,camera)
   if(direct)drawEyes(t/1000)
   requestAnimationFrame(frame)
@@ -273,20 +370,26 @@ function frame(t){
 async function poll(){
   try{
     state=await fetch('/state',{signal:AbortSignal.timeout(900)}).then(r=>r.json())
-    if(!state.live)throw Error()
+    if(!state.live||!state.pose||!state.speed)throw Error()
+    received=performance.now()
+    if(requested){if(sections.includes(requested))workshop.open(requested);requested=null}
     const live=active===current
     $('live').textContent=live?'Simulation en direct':'Aperçu URDF'
-    if(live)lab.update(state)
+    if(live){lab.update(state);attitude()}
     $('pose').textContent=live?'X '+state.pose[0].toFixed(2)+'   Y '+state.pose[1].toFixed(2)+' m':''
     $('speed').textContent=(3.6*Math.hypot(...state.speed.slice(0,2))).toFixed(1)+' km/h'
-    $('range').textContent=live&&state.scan?'Lidar B  '+state.scan[180].toFixed(2)+' m':''
+    const end=onboard||state.cue?.lead||'B'
+    $('range').textContent=!live?'':'Lidar '+end+' · '+(state.scan&&state.scan_age_s<.35?
+      state.scan[end==='A'?0:180].toFixed(2)+' m · centre':'mesure indisponible')
     actualArm()
     $('mm').textContent=Math.round((state.joints?.deck_lift||0)*1000)+' mm'
     if(state.cue&&sequence!==state.cue.seq){
-      if(sound&&live&&state.cue.sound)jouerSon(sound,state.cue.sound,sound.destination,.33)
+      cancelSong?.();cueStart=performance.now()/1000
+      if(sound&&live&&state.cue.signature)cancelSong=playScore(sound,state.cue.signature)
+      else if(sound&&live&&state.cue.sound)jouerSon(sound,state.cue.sound,sound.destination,.33)
       sequence=state.cue.seq
     }
-  }catch(err){release();$('live').textContent='Hors connexion';if(err instanceof TypeError)console.warn(err)}
-  setTimeout(poll,65)
+  }catch(err){state.live=false;cancelSong?.();release();attitude();$('live').textContent='Hors connexion';if(err instanceof TypeError)console.warn(err)}
+  setTimeout(poll,state.cue?.body?.active||state.status==='moving'?28:65)
 }
 build(current);requestAnimationFrame(frame);poll()

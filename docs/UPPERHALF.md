@@ -89,3 +89,7 @@ The base publishes `/upper/request` only after all four seats and locks. The dev
 4. Subscribe to `/upper/state` for individual contacts, locks, data status, power, job, readings, feedback age and faults. Correlate with `/half/power` using the shared sample number. Neither telemetry nor equipment messages grant new motion authority.
 
 The local HTTP console accepts a restricted set of lab commands only. Keep the ROS domain separate from any hardware. The test scripts use simulation domains of their own.
+
+## Read the exchange log
+
+Open **Workshops → Log** during or after an exchange in the same simulation. In the ROS console use **Ateliers → Journal** or inspect `/half/timeline`. The last 48 transitions preserve individual states for AG, AD, BG, BD. Read the temperature field and power draw on the same row as the lock and data flags in the exported JSON. Trigger a simulated contact loss during cooling, look for the isolated state and verify that recovery alone leaves the job interrupted. [Timeline and replay formats](WORKSHOP.md) use separate version identifiers.

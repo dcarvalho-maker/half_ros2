@@ -1,0 +1,9 @@
+{
+  "version": "half.trial/1",
+  "case": "approach",
+  "inputs": {
+    "end": "A",
+    "target_m": 2.2,
+    "fault": "laser"
+  }
+}

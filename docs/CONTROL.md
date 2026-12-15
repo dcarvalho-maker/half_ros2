@@ -23,9 +23,14 @@ Use one instance per isolated ROS domain. Units are m, s and rad. The simulator 
 | /upper/state, /upper/request, /upper/feedback | std_msgs/msg/String | [Equipment status, question and response](UPPERHALF.md) with versioned JSON, session and job IDs. |
 | /half/lab, /half/lab_result | std_msgs/msg/String | [Test operations and acknowledgements](UPPERHALF.md#reproduce-from-a-terminal), JSON. |
 | /half/io/request, /half/io/feedback, /half/io/state | std_msgs/msg/String | Challenge, simulated link response and supervisor status. |
+| /half/approach/state | std_msgs/msg/String | Leading end, laser age, last valid sample, command and result relative to mission arming. |
+| /half/timeline | std_msgs/msg/String | Up to 48 transition snapshots, including contacts, locks, power, reading and fault. |
+| /half/trials/request, /half/trials/report | std_msgs/msg/String | [Isolated studies](WORKSHOP.md) on the optional `ros2 run half_sim trials` node. No actuation. |
+| /companion/signature, /companion/result | std_msgs/msg/String | [Custom score, five-response character and acceptance](COMPANION.md#draw-and-score-an-event). No motor authority. |
 | /diagnostics | diagnostic_msgs/msg/DiagnosticArray | Virtual links and module status. |
 | /upper/markers | visualization_msgs/msg/MarkerArray | Exchangeable tray and payload for RViz. |
-| /companion/event, /companion/state | std_msgs/msg/String | [Intent and expression](COMPANION.md). No motion authority. |
+| /companion/event, /companion/state | std_msgs/msg/String | [Intent and expression](COMPANION.md). Explicit stop and stand-up phrases can hold and release simulation travel. They cannot start a drive or clear an independent halt. |
+| /companion/joint_states | sensor_msgs/msg/JointState | [Visual pose](COMPANION.md#stop-and-stand-up) at simulation rate. Keep separate from feedback, TF for the driven base, controllers and odometry. |
 
 On the V20 the nine commanded values on `/half/reference` remain unchanged. Simulation adds four suspension angles and four compensating rotations to `/joint_states`. The lower return links mimic suspension angles. The mock bench retains its nine feedback joints and supplies the expanded positions separately on `/half/display_states` for robot_state_publisher. Address joints by name.
 

@@ -131,6 +131,32 @@ def test_stop_on_fault_and_require_new_command(fault):
     assert r.tick().twist == STOP and not r.d.task and r.d.result == 'interrupted'
 
 
+def test_timeline_captures_sequence_and_isolation():
+    r = Rig()
+    r.op('dock', id='cold')
+    r.until('ready')
+    r.op('start')
+    for _ in range(12):
+        r.tick((-.4, 0., 0.))
+    events = r.lab.events
+    assert events[-1]['end'] == 'A' and events[-1]['module'] == 'cold'
+    assert any(any(e['contacts']) and not all(e['locks']) for e in events)
+    assert any(e['data'] and e['powered'] and e['reading'] for e in events)
+    assert all(not e['powered'] or all(e['contacts'] + e['locks']) for e in events)
+    online = events[-1]
+    r.op('fault', kind='lock_ad')
+    r.until('fault')
+    loss = events[-1]
+    assert loss['fault'] == 'lock_ad' and not loss['data'] and not loss['powered']
+    assert loss['draw_w'] == 0 and all(online['locks'])  # independent snapshots
+    r.op('recover')
+    r.until('ready')
+    assert not events[-1]['fault'] and not r.d.task and r.tick().twist == STOP
+    for i in range(60):
+        r.tick((0.1 * (-1)**i, 0., 0.))
+    assert len(events) == 48 and all(x['t_s'] < y['t_s'] for x, y in zip(events, events[1:]))
+
+
 @pytest.mark.parametrize('phase', ['lowering', 'seating', 'locking', 'identifying', 'lifting',
                                    'returning', 'isolating', 'unlocking', 'separating'])
 def test_cancel_in_every_phase(phase):

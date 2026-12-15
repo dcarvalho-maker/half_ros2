@@ -14,7 +14,7 @@ from tf2_ros import TransformBroadcaster
 
 from half_control.kinematics import STOP
 from half_control.node import Controller, add_passive, run
-from .companion import Companion
+from .signature import from_json
 from .display import TrayDisplay, transform
 from .energy import Assumptions
 from .equipment import catalog
@@ -63,6 +63,8 @@ class Simulator(Controller):
         self.power = self.create_publisher(String, 'half/power', 5)
         self.battery = self.create_publisher(BatteryState, 'battery_state', 5)
         self.module = self.create_publisher(String, 'upper/state', 5)
+        self.trace = self.create_publisher(String, 'half/timeline', 2)
+        self.recorded = None
         self.request = self.create_publisher(String, 'upper/request', 5)
         self.result = self.create_publisher(String, 'half/lab_result', 5)
         self.create_subscription(String, 'half/lab', self.lab_input, 5)
@@ -70,16 +72,36 @@ class Simulator(Controller):
         self.previous_signal = None
         self.sample_id = 0
         self.cue = self.create_publisher(String, 'companion/state', 5)
-        self.friend = Companion()
-        self.create_subscription(String, 'companion/event', lambda m: self.friend.hear(m.data), 5)
+        self.friend = self.lab.friend
+        self.display_joints = self.create_publisher(JointState, 'companion/joint_states', 5)
+        self.create_subscription(String, 'companion/event', self.say, 5)
+        self.create_subscription(String, 'companion/signature', self.signature, 3)
+        self.signature_ack = self.create_publisher(String, 'companion/result', 3)
         self.create_service(Trigger, 'reset_pose', self.reset)
         self.pose = STOP
         self.last_scan = 0.
         self.get_logger().info(f'Simulation only | {self.profile.key} | {self.profile.joints}')
 
+    def say(self, msg):
+        if self.lab.say(msg.data, self.authority, monotonic()) == 'down':
+            self.height = self.drive.lift
+
+    def signature(self, msg):
+        try:
+            data = from_json(msg.data)
+            if self.lab.blocked or self.lab.moving or self.lab.cycle.active or self.authority.halted:
+                self.signature_ack.publish(packet(dict(accepted=False, error='busy')))
+                return
+            event = self.friend.register(data)
+            self.signature_ack.publish(packet(dict(event=event, name=data['name'], accepted=True)))
+        except (ValueError, TypeError, RecursionError, OverflowError):
+            self.signature_ack.publish(packet(dict(accepted=False, error='invalid_signature')))
+
     def reset(self, req, res):
         if self.lab.blocked or self.lab.moving or self.authority.halted or self.lab.cycle.active:
-            res.success, res.message = False, 'Stop and finish the transfer first'
+            reason = (self.lab.fault or ('stand_first' if self.lab.body.held else 'halted' if self.authority.halted else
+                      'cycle' if self.lab.cycle.active else 'moving' if self.lab.moving else 'transfer'))
+            res.success, res.message = False, 'Pose reset refused: '+reason
             return res
         self.pose = STOP
         self.authority.clear()
@@ -141,6 +163,9 @@ class Simulator(Controller):
         self.io_state.publish(packet(links))
         self.diagnostic.publish(diagnostics(stamp, links, power, module, source))
         self.module.publish(packet(module))
+        if self.lab.events and (self.lab.events[-1] is not self.recorded or self.sample_id % 10 == 0):
+            self.recorded = self.lab.events[-1]
+            self.trace.publish(packet(dict(events=self.lab.events, **meta)))
         self.power.publish(packet(power))
         self.tray_display.update(d.module, module['tray'], stamp, self.tf)
         request = d.request(now, e, range_m)
@@ -163,7 +188,7 @@ class Simulator(Controller):
                   'done' if d.result == 'done' else 'accepted' if d.phase == 'ready' else '')
         if signal and signal != self.previous_signal:
             if not self.lab.dock.passive or signal in ('fault', 'low'):
-                self.friend.hear(signal)
+                self.friend.hear(signal, now=now)
         self.previous_signal = signal
 
     def apply(self, out, msg, dt):
@@ -178,8 +203,16 @@ class Simulator(Controller):
         twist.linear.x, twist.linear.y, twist.angular.z = out.twist
         self.odom.publish(odom)
         self.tf.sendTransform(transform(msg.header.stamp, 'odom', 'base_link', x, y, 0., yaw))
-        state = self.friend.state(out.status, out.twist)
+        state = self.lab.cue
         self.cue.publish(packet(state))
+        # Separate visualisation stream. Never feed an artist's pose back into
+        # joint tracking, odometry, the command reference or ros2_control.
+        display = JointState()
+        display.header.stamp = msg.header.stamp
+        display.name = list(msg.name)
+        overlay = state['body']['joints']
+        display.position = [float(overlay.get(k,x)) for k,x in zip(msg.name,msg.position)]
+        self.display_joints.publish(display)
         now = monotonic()
         if now-self.last_scan >= .099:
             self.last_scan = now

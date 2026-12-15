@@ -41,7 +41,7 @@ The [editable scenario](../src/half_sim/config/energy.json) is installed in the 
 
 ## Calculation
 
-All motion is kinematic. The [energy model](../src/half_sim/half_sim/energy.py) calculates a steady resistance against travel, including on the way back. There is no gravity vector on the map. Define `g = grade_pct / 100` and `M = base_kg + known module kg + payload_kg`.
+The live driving model is kinematic. To compare descent, brake delay, holding, rollback and a full battery, open the [independent 4-wheel ramp study](WORKSHOP.md#ramp--one-fixed-downhill-direction). It uses its own assumptions and a fixed downhill direction. Results are separate from this energy ledger. The [energy model](../src/half_sim/half_sim/energy.py) calculates a steady resistance against travel, including on the way back. There is no gravity vector on the map. Define `g = grade_pct / 100` and `M = base_kg + known module kg + payload_kg`.
 
 ```text
 resistance_N  = M × 9.81 × (rolling_coefficient + g) / sqrt(1 + g²)

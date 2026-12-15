@@ -192,7 +192,7 @@ PROFILES = {p.key: p for p in (
     replace(COMPACT, key='v32', title='Compact · fixed', lift=(0, 0), packs=4,
             mounts=((-.415, 0), (.115, 0)), axle_x=-.45, limit_deg=95, upper='mail',
             pivots=(), seat_z=.3566, deck=(.61, .49, .04)),
-    COMPACT,
+    COMPACT, replace(COMPACT, key='v33base', title='Compact · bare', upper='none'),
     replace(V20, key='v34', title='Service cart', upper='tools', limit_deg=35,
             lift=(-.06, .12)),
     Profile('long3', 'Long wheelbase', 'trike', 2.92, 1.084, 0, .35, .15, 32, (0, 0),

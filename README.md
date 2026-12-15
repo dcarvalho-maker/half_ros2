@@ -14,13 +14,25 @@ A workshop building a tool cart should be able to reuse a steering controller de
 
 The results will guide the first physical mule. We want two teams to reproduce the same supervised delivery with either end leading. The operator must be able to take over at any point.
 
-We also want HALF to be a companion people can trust. How could it show, without speaking, that it is waiting for someone who has fallen behind? Roboticists, character designers and musicians can give each HALF a distinctive [gaze, light pattern or musical phrase](docs/COMPANION.md). Try a cue with the sound off and see what people understand.
+We also want HALF to be a companion people can trust. How could it show, without speaking, that it is waiting for someone who has fallen behind? Roboticists, character designers and musicians can give each HALF a distinctive [gaze, musical phrase and posture](docs/COMPANION.md). Try a cue with the sound off and see what people understand.
 
-**Simulation preview 0.2.0** · ROS 2 Jazzy · [Apache 2.0](LICENSE). This kit has no hardware driver. Wheel contact, loads, power, braking and safety functions have not been validated on a vehicle. Keep this workspace on a separate ROS domain from machinery.
+**Simulation preview 0.3.0** · ROS 2 Jazzy · [Apache 2.0](LICENSE). This kit has no hardware driver. Wheel contact, loads, power, braking and safety functions have not been validated on a vehicle. Keep this workspace on a separate ROS domain from machinery.
 
 [Browser experiments](#what-to-try) · [How to contribute](#from-discord-to-github) · [Ubuntu 24.04](#first-drive-on-ubuntu-2404) · [Apple Silicon](#apple-silicon) · [Roadmap](docs/ROADMAP.md)
 
 ![Four-wheel HALF mule in the local ROS 2 console](docs/mule.jpg)
+
+## New in 0.3 · Give HALF a character
+
+**[Open the expression studio](https://www.halfplatform.com/ros2/studio?lang=en)**. Draw four poses, add a melody or leave a silence. Choose a gesture and try it on an empty mule. Let someone guess whether HALF is waiting, greeting or celebrating. Try the same cue muted. Export a small JSON score for an artist or a roboticist to build on. [Editable scores and a first creative brief](docs/CONTRIBUTIONS.md) are ready to remix.
+
+What could it mean to live alongside physical AI? Collaboration is easy to picture when a robot carries a load. Conviviality can begin with something smaller, like waiting for the person who walks more slowly. A familiar welcome can give us a reason to care for a machine, repair it and pass it on. [Tempo](examples/tempo.json) is our first portable character. Change its five responses and try them with another chassis. [The character travels with you](docs/COMPANION.md#keep-a-character-through-a-repair) without retaining anyone’s conversations.
+
+![Two smiling 12 by 12 displays and the eight-note editor](docs/studio.jpg)
+
+In **Drive → Companion**, type **Wait for me!**. Try **Stop !**, then **Stand up**. The virtual mule first stops. When empty and level, its suspension and wheels settle into a low pose or its swing arms open. It waits for a new drive command after rising. [See the limits of this visual simulation](docs/COMPANION.md#when-half-uses-its-whole-body).
+
+The [six workshops](docs/WORKSHOP.md) connect this work to the mechanics and software. Compare **[slope braking](https://www.halfplatform.com/ros2/lab?lang=en&model=v20&workshop=ramp)** at different battery states. Try a **[turn under a shelf](https://www.halfplatform.com/ros2/lab?lang=en&model=v20b4&workshop=warehouse)**, a loaded suspension and a dropped lidar scan. Export a report and replay it in ROS 2. In the lab, switch between two virtual end views and inspect the UpperHALF exchange log. The studies use illustrative forces and dimensions.
 
 ## What to try
 
@@ -32,7 +44,7 @@ Explore dimensions in the [3D configurator](https://half-configurateur.vercel.ap
 | [3 wheels](https://www.halfplatform.com/ros2/lab?lang=en&model=v33) · `v33` | In the top view, hold **Curve**. Watch the single wheel at B steer while the pair at A stays parallel. |
 | [4 arms](https://www.halfplatform.com/ros2/lab?lang=en&model=v20b4) · `v20b4` | Choose **Arms** and hold **Side**. Watch the arms swing out for sideways travel. |
 
-The [ten geometry profiles](docs/MECHANICS.md#reference-profiles) share a coordinate system. [Change the arm length](docs/MECHANICS.md#why-arm-length-matters) to study lift travel or [add a geometry](docs/MECHANICS.md#add-a-geometry) of your own.
+The [eleven geometry profiles](docs/MECHANICS.md#reference-profiles) share a coordinate system. [Change the arm length](docs/MECHANICS.md#why-arm-length-matters) to study lift travel or [add a geometry](docs/MECHANICS.md#add-a-geometry) of your own.
 
 ## From Discord to GitHub
 
@@ -40,12 +52,12 @@ The [ten geometry profiles](docs/MECHANICS.md#reference-profiles) share a coordi
 2. **Record the experiment on GitHub.** [Find an issue](https://github.com/dcarvalho-maker/half_ros2/issues) or [open one](https://github.com/dcarvalho-maker/half_ros2/issues/new) in English or French. Describe the model, steps, expected result and what happened. Include enough detail for someone outside Discord to repeat it. You can start here without joining the server.
 3. **Share what worked.** Link the issue in a [pull request](CONTRIBUTING.md) with a test, a model or a documentation change. Bring the GitHub link back to the discussion so others can try it.
 
-**A first challenge.** The [wall approach example](#first-robot-behavior) drives with B leading. Can you repeat it with A leading, stop with the lidar 2.2 m from the wall and show what happens if the scans stop arriving?
+**A first challenge.** Repeat the [wall approach](#first-robot-behavior) with A and B leading. Interrupt the scan. What should someone standing nearby see when a mission is interrupted? Show how your waiting cue differs from a fault.
 
 ## Inside the ROS 2 kit
 
 * **[UpperHALF](docs/UPPERHALF.md)** on the four-wheel mule supports a passive tray and seven active devices. Try the latches, identification, power budget and two-way data link.
-* **[Energy](docs/ENERGY.md)** compares drive estimates across ten profiles. Change the virtual battery group, payload or grade. Replay a battery swap or a low-charge trip.
+* **[Energy](docs/ENERGY.md)** compares drive estimates across eleven profiles. Change the virtual battery group, payload or grade. Replay a battery swap or a low-charge trip.
 * **[Electronics](docs/SYSTEMS.md)** shows the expected software and links for each device. Interrupt a heartbeat, inspect diagnostics and rearm. Build an [independent scale](examples/scale.py) with two ROS topics.
 * **[Control](docs/CONTROL.md)** covers wheel commands, control authority, feedback and the ROS 2 Control mock bench.
 
@@ -96,10 +108,10 @@ In a **second** Ubuntu terminal, from the project directory, while the default V
 source /opt/ros/jazzy/setup.bash
 source install/setup.bash
 export ROS_DOMAIN_ID=42 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
-ros2 run half_sim approach
+ros2 run half_sim approach --ros-args -p end:=B
 ```
 
-[Read the small example](src/half_sim/half_sim/approach.py). It asks for motion authority, observes the middle laser beam and slows near the wall. The target is 2.2 m from the **sensor origin**, with 25 mm tolerance on the approach side. Press **Stop** to interrupt. It demonstrates feedback in an empty room. It cannot find a real dock or avoid people.
+[Read the small example](src/half_sim/half_sim/approach.py). It asks for motion authority, observes the beam at the selected end and slows near the wall. Return to the original pose before trying `end:=A`. See the [two-ended example](docs/WORKSHOP.md#a-and-b--looking-in-the-direction-of-travel) for deliberate signal loss. The target is 2.2 m from the **sensor origin**, with a ±25 mm arrival band. Press **Stop** to interrupt. It demonstrates feedback in an empty room. It cannot find a real dock or avoid people.
 
 If the example reports `Stale laser scan`, it has gone more than 350 ms without a valid reading along the approach axis. In the same ROS domain, check the [scan topic](docs/CONTROL.md) with `ros2 topic hz /scan` (on Mac, `pixi run bash scripts/overlay.sh ros2 topic hz /scan`). Expect about 10 Hz. Restore the initial pose and start a fresh run once the readings are steady.
 
@@ -128,9 +140,12 @@ source install/setup.bash
 python3 -m pytest -q src/half_sim/test
 python3 scripts/smoke.py
 python3 scripts/exchange_test.py
+python3 scripts/workshop_test.py
 ```
 
-The smoke test launches a separate domain with a V20 and cargo, checks transforms and feedback, tests direction reversal, command loss, hold and release, and runs the wall approach. The exchange test connects a powered box, injects faults, completes a cold run, then starts and disconnects an external scale. [Linux CI](https://github.com/dcarvalho-maker/half_ros2/actions) also exercises the mock controllers.
+To check the editor with Node.js, run `node --test scripts/test_scores.mjs`. It tests the public examples, the shape of the creative brief, visual poses, rests and sound cancellation without installing dependencies.
+
+The smoke test launches a separate domain with a V20 and cargo, checks transforms and feedback, tests direction reversal, command loss, hold and release, and runs the wall approach. The exchange test connects a powered box, injects faults, completes a cold run, then starts and disconnects an external scale. The workshop test checks the four study requests, checks the independent visual joint stream, registers a score and a character, then runs mirrored approaches with and without laser loss. Use `--repeat 10` for ten nominal runs per end. [Linux CI](https://github.com/dcarvalho-maker/half_ros2/actions) also exercises the mock controllers.
 
 ## Where the project is heading
 

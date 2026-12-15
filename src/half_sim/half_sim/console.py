@@ -5,6 +5,7 @@ from math import atan2, isfinite
 from queue import Queue, Empty, Full
 from threading import Thread
 from time import monotonic
+from urllib.parse import urlsplit
 
 from ament_index_python.packages import get_package_share_path
 from geometry_msgs.msg import Twist
@@ -18,7 +19,10 @@ from half_control.node import run
 from half_description.geometry import PROFILES
 from half_description.skin import triangles
 from half_description.model import model
-from .companion import CUES
+from .companion import ALIASES, CUES
+from .signature import MAX_DOCUMENT, document
+from .posture import order
+from .trials import evaluate
 from .display import shapes
 from .equipment import catalog as equipment_catalog
 from .lab import valid_command
@@ -58,21 +62,30 @@ def handler(console, port):
             if self.headers.get('Host') != host:
                 return self.send_error(403)
             if self.path == '/state':
-                return self.reply(json.dumps(dict(console.state, live=monotonic()-console.last < .6)).encode())
-            if self.path in console.pages:
-                return self.reply(*console.pages[self.path])
+                now = monotonic()
+                snapshot = dict(console.state, live=now-console.last < .6,
+                                scan_age_s=(now-console.last_scan if console.last_scan else None),
+                                state_age_s=(now-console.last if console.last else None))
+                return self.reply(json.dumps(snapshot, allow_nan=False).encode())
+            path = urlsplit(self.path).path if self.path.startswith('/?') else self.path
+            if path in console.pages:
+                return self.reply(*console.pages[path])
             self.send_error(404)
 
         def do_POST(self):
-            if (self.path != '/input' or self.headers.get('Host') != host or
+            if (self.path not in ('/input', '/study') or self.headers.get('Host') != host or
                     self.headers.get('Origin') != 'http://'+host or
                     self.headers.get('Content-Type') != 'application/json'):
                 return self.send_error(403)
             try:
                 size = int(self.headers.get('Content-Length', 0))
-                if not 0 < size <= 512:
+                if not 0 < size <= (MAX_DOCUMENT if self.path == '/input' else 4096):
                     return self.send_error(413)
                 cmd = json.loads(self.rfile.read(size))
+                if self.path == '/study':
+                    return self.reply(json.dumps(evaluate(cmd), allow_nan=False).encode())
+                if len(str(cmd)) > 512 and not (isinstance(cmd, list) and cmd[:1] == ['signature']):
+                    return self.send_error(413)
                 if not isinstance(cmd, list) or not valid(cmd):
                     return self.send_error(400)
                 console.inputs.put_nowait((monotonic(), cmd))
@@ -87,8 +100,16 @@ def valid(cmd):
         return True
     if len(cmd) == 2 and cmd[0] == 'lab':
         return valid_command(cmd[1])
+    if len(cmd) == 2 and cmd[0] == 'signature':
+        try:
+            return bool(document(cmd[1]))
+        except (ValueError, TypeError):
+            return False
     if len(cmd) == 2 and cmd[0] == 'cue':
-        return isinstance(cmd[1], str) and cmd[1] in CUES
+        if not isinstance(cmd[1], str) or not 1 <= len(cmd[1]) <= 80:
+            return False
+        key = cmd[1].strip().casefold().rstrip('!.。 ').strip()
+        return key in CUES or key in ALIASES or bool(order(cmd[1]))
     if (len(cmd) == 4 and cmd[0] == 'drive') or (len(cmd) == 2 and cmd[0] == 'lift'):
         return all(type(x) in (float, int) and isfinite(x) and abs(x) <= 1 for x in cmd[1:])
     return False
@@ -107,7 +128,7 @@ class Console(Node):
                              thickness=m['tray_m'][2], shapes=shapes(m)) for k, m in modules.items()}
         catalog = {k: dict(name=p.title, wheels=len(p.wheels), lift=p.lift, family=p.family,
                            width=p.track, span=p.span, radius=p.radius, upper=p.upper,
-                           arms=dimensions(p),
+                           arms=dimensions(p), deck=p.deck, seat_z=p.seat_z,
                            xml=model(p))
                    for k, p in PROFILES.items()}
         metadata = dict(current=key, models=catalog, equipment=equipment, devices=inventory(),
@@ -120,30 +141,40 @@ class Console(Node):
                 url = '/' if path.name == 'index.html' else '/'+path.name
                 self.pages[url] = (path.read_bytes(), mime+'; charset=utf-8')
         self.state = {}
-        self.last = 0.
+        self.last = self.last_scan = 0.
         self.inputs = Queue(10)
         self.create_subscription(JointState, 'joint_states', self.joints, 1)
         self.create_subscription(Odometry, 'odom', self.odom, 1)
-        self.create_subscription(LaserScan, 'scan', lambda m: self.state.update(scan=list(m.ranges)), 1)
+        self.create_subscription(LaserScan, 'scan', self.laser, 1)
         self.create_subscription(String, 'companion/state', lambda m: self.state.update(cue=json.loads(m.data)), 1)
         self.create_subscription(String, 'half/status', lambda m: self.state.update(status=m.data), 1)
         self.lab = self.create_publisher(String, 'half/lab', 5)
         for topic, field in [('upper/state', 'upper'), ('half/power', 'power'), ('half/io/state', 'io'),
-                             ('half/lab_result', 'result')]:
+                             ('half/lab_result', 'result'), ('half/timeline', 'timeline'),
+                             ('half/approach/state', 'approach'), ('companion/result', 'artist')]:
             self.create_subscription(String, topic, lambda m, f=field: self.packet(f, m), 5)
         self.drive = self.create_publisher(Twist, 'cmd_vel', 1)
         self.height = self.create_publisher(Float64, 'deck_target', 1)
         self.cue = self.create_publisher(String, 'companion/event', 1)
+        self.signature = self.create_publisher(String, 'companion/signature', 1)
         self.reset = self.create_client(Trigger, 'reset_pose')
         self.create_timer(.02, self.process)
         self.server = ThreadingHTTPServer(('127.0.0.1', port), handler(self, port))
         Thread(target=self.server.serve_forever, daemon=True).start()
         self.get_logger().info(f'Open http://127.0.0.1:{port}/')
 
+    def laser(self, msg):
+        if (len(msg.ranges) >= 360 and all(isfinite(v) and msg.range_min <= v <= msg.range_max
+                                           for v in (msg.ranges[0], msg.ranges[180]))):
+            self.state.update(scan=[v if isfinite(v) else None for v in msg.ranges])
+            self.last_scan = monotonic()
+
     def packet(self, field, msg):
         try:
             data = json.loads(msg.data)
             if isinstance(data, dict):
+                if field == 'artist':
+                    data['reply'] = self.state.get(field, {}).get('reply', 0)+1
                 self.state[field] = data
         except (ValueError, RecursionError):
             return
@@ -172,6 +203,9 @@ class Console(Node):
                 self.height.publish(Float64(data=float(cmd[1])))
             elif cmd[0] == 'cue':
                 self.cue.publish(String(data=cmd[1]))
+            elif cmd[0] == 'signature':
+                self.signature.publish(String(data=json.dumps(cmd[1], ensure_ascii=False,
+                                                               allow_nan=False, separators=(',', ':'))))
             elif cmd[0] == 'reset':
                 self.reset.call_async(Trigger.Request())
             elif cmd[0] == 'lab':
