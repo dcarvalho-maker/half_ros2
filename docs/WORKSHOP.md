@@ -124,7 +124,7 @@ The last command intentionally fails. It ignores new scans after one second. `/h
 
 ### Reproduce a run
 
-Use `python3 scripts/workshop_test.py --repeat 10` in a sourced workspace. The script starts its own local simulation, checks the studio and trials, then alternates ten approaches per end. It injects a scan loss at each end after those 20 approaches. The script fails on any unexpected termination and reports the reason. Keep the failed runs alongside the successful ones.
+Use `python3 scripts/workshop_test.py --repeat 10` in a sourced workspace. The script starts its own local simulation, checks the studio and trials, then alternates ten approaches per end. It injects a scan loss at each end after those 20 approaches. In this test only, `wait_for_observer:=true` waits for a report subscriber before requesting motion and allows time for reliable report delivery after requesting zero and relinquishing authority. The observer must see the expected result and zero speed. The script fails on any unexpected termination and reports the reason. Keep the failed runs alongside the successful ones.
 
 On a 0.4.0 Apple Silicon run, **20 of 20 nominal approaches** arrived within tolerance. The maximum observed age in those runs was **303 ms**. Both forced losses stopped the mission, at 372 and 361 ms. During development, separate attempts on this Mac aborted after gaps of 355 to 466 ms or a simulated computer link fault. The simulator now schedules scans against a fixed cadence and the approach node subscribes to the latest scan with best-effort delivery. The diagnostic counters help distinguish reception delay from control-loop delay. A successful run does not rule out host scheduling delays. The 350 ms cutoff is unchanged.
 

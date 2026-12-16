@@ -131,7 +131,8 @@ def check(repeats):
                 wait(lambda: abs(seen['x'])<1e-4)
                 seen.pop('half/approach/state',None)
                 failed = i==repeats
-                cmd = ['ros2','run','half_sim','approach','--ros-args','-p','end:='+end]
+                cmd = ['ros2','run','half_sim','approach','--ros-args','-p','end:='+end,
+                       '-p','wait_for_observer:=true']
                 if failed:
                     cmd.extend(['-p','drop_after_s:=1.0'])
                 proc = subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
@@ -139,12 +140,16 @@ def check(repeats):
                 try:
                     wait(lambda: proc.poll() is not None, 35)
                     output=proc.communicate(timeout=3)[0]
-                    if (proc.returncode==0)==failed:
+                    if (proc.returncode==0)==failed or (failed and 'Stale laser scan' not in output):
                         raise AssertionError((output[-1200:], seen.get('half/io/state'),
                                               seen.get('half/timeline',{}).get('events',[])[-2:]))
                     expected='stale_scan' if failed else 'arrived'
-                    wait(lambda: seen.get('half/approach/state',{}).get('result')==expected
-                         and seen.get('speed')==0.)
+                    try:
+                        wait(lambda: seen.get('half/approach/state',{}).get('result')==expected
+                             and seen.get('speed')==0.)
+                    except RuntimeError as exc:
+                        raise AssertionError((end, expected, output[-1500:],
+                                              seen.get('half/approach/state'), seen.get('speed'))) from exc
                     status=seen['half/approach/state']
                     assert status['end']==end
                     if failed:

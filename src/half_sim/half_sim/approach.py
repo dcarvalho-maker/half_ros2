@@ -5,6 +5,7 @@ from time import monotonic
 import rclpy
 from geometry_msgs.msg import Twist
 from nav_msgs.msg import Odometry
+from rclpy.duration import Duration
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import LaserScan
@@ -20,6 +21,7 @@ def main():
     target = float(node.declare_parameter('target', 2.2).value)
     end = str(node.declare_parameter('end', 'B').value).upper()
     loss_after = float(node.declare_parameter('drop_after_s', 0.).value)
+    observe_required = node.declare_parameter('wait_for_observer', False).value
     guard = WallGuard(end, target)
     pub = node.create_publisher(Twist, 'mission/cmd_vel', 1)
     cue = node.create_publisher(String, 'companion/event', 1)
@@ -82,8 +84,11 @@ def main():
     deadline = monotonic()+8
     try:
         while not (client.service_is_ready() and pub.get_subscription_count() and
-                   node.count_publishers('scan') and node.count_publishers('odom')):
+                   node.count_publishers('scan') and node.count_publishers('odom') and
+                   (not observe_required or report.get_subscription_count())):
             if monotonic() > deadline:
+                if observe_required and not report.get_subscription_count():
+                    raise RuntimeError('Approach report observer not discovered')
                 raise RuntimeError('No simulation ready')
             rclpy.spin_once(node, timeout_sec=.04)
         future = client.call_async(SetBool.Request(data=True))
@@ -128,5 +133,12 @@ def main():
             if enabled is not False:
                 future = client.call_async(SetBool.Request(data=False))
                 rclpy.spin_until_future_complete(node, future, timeout_sec=.5)
-        node.destroy_node()
-        rclpy.try_shutdown()
+        try:
+            # A deliberate loss mission can finish before DDS discovery has
+            # settled. Drain the report only after requesting zero and release.
+            if rclpy.ok() and granted and observe_required and guard.result:
+                if not report.wait_for_all_acked(Duration(seconds=1)):
+                    node.get_logger().warning('Approach report acknowledgement timed out')
+        finally:
+            node.destroy_node()
+            rclpy.try_shutdown()
