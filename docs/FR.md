@@ -24,7 +24,17 @@ Nous appelons « altérité » cette possibilité de reconnaître chez chaque HA
 
 Le fichier [Tempo](../examples/tempo.json) donne une forme concrète à cette ambition. Une charnière se remplace. Une salutation que l’on aime peut rester.
 
-**Version 0.3.0 · Simulation uniquement.** Le code et les modèles simplifiés sont disponibles sous [licence Apache 2.0](../LICENSE). Les plans de fabrication et les fichiers propriétaires des fournisseurs restent hors du dépôt. Le kit ne pilote aucun matériel.
+**Version 0.4.0 · Simulation uniquement.** Le code et les modèles simplifiés sont disponibles sous [licence Apache 2.0](../LICENSE). Les plans de fabrication et les fichiers propriétaires des fournisseurs restent hors du dépôt. Le kit ne pilote aucun matériel.
+
+## Les nouveautés de la version 0.4
+
+Dans l’atelier **[Centre de gravité](https://www.halfplatform.com/ros2/lab?model=v20&workshop=balance)**, passez de la base seule à la prise du caisson froid, puis comparez la pente avec et sans correction d’assiette. Dans cet exemple, le caisson ajoute 65 kg à la base de 110 kg. Avec 8 % de pente et 12 % de dévers, l’écart de charge entre les roues les plus et les moins sollicitées passe de 136 à 113 N. Les quatre cônes portent alors chacun environ 159 N. Les roues restent inégalement chargées même quand le plateau est horizontal.
+
+Le repère du laboratoire 3D suit le transfert de masse pendant l’accrochage et la dépose. Les positions des centres de gravité et la raideur commune des appuis sont des hypothèses. L’atelier d’assiette suppose que chaque coin peut se régler indépendamment. Ce calcul statique ne commande aucun bras.
+
+Dans **[l’approche du mur](https://www.halfplatform.com/ros2/lab?model=v20&workshop=approach)**, essayez une erreur isolée de 20 mm puis un biais commun de 60 mm. Sept rayons et trois confirmations à l’arrêt améliorent le premier cas. Le second peut encore tromper le contrôleur. La fiche de chaque UpperHALF permet d’examiner la masse embarquée, l’encombrement et le risque de masquer le plan du lidar. [Protocole et essais HELIOS++](LOAD_AND_LIDAR.md).
+
+Les liens ci-dessus suivent les préférences du navigateur. Le simulateur retient la première langue prise en charge, français ou anglais, avec l’anglais par défaut. Un lien indiquant `lang=fr` ou `lang=en` impose sa langue.
 
 ## Essayer HALF sans installation
 
@@ -73,6 +83,7 @@ Dans **Piloter → Compagnon**, saisissez « Attends-moi ! » ou utilisez la dic
 | [Rampe](https://www.halfplatform.com/ros2/lab?lang=fr&model=v20&workshop=ramp) | Descendez à 1 m/s sur 10 % avec 90 kg de lest virtuel. Inversez le côté en tête. Passez à 100 % de batterie puis réduisez la retenue. Lisez la distance d’arrêt, la marge minimale au repère, la dérive sur 10 s et le recul avant la reprise. |
 | [Allée](https://www.halfplatform.com/ros2/lab?lang=fr&model=v20b4&workshop=warehouse) | Entre deux parois distantes de 2,40 m, comparez le demi-tour de la 4 bras à la sortie par l’autre bout. Essayez ensuite une traverse basse avec et sans chargement. Le tracé se poursuit après le premier contact pour permettre l’analyse. |
 | [Suspension](https://www.halfplatform.com/ros2/lab?lang=fr&model=v20&workshop=terrain) | Comparez les bras de 330,304 et 400 mm à angles constants. Faites varier le dévers et la bosse sous AG. Distinguez la course géométrique de l’enfoncement calculé sous charge. |
+| [Équilibre](https://www.halfplatform.com/ros2/lab?model=v20&workshop=balance) | Déplacez la charge puis comparez les efforts sur les roues et les cônes. |
 | [Lidar](https://www.halfplatform.com/ros2/lab?lang=fr&model=v20&workshop=approach) | Approchez des deux côtés. Comparez un obstacle, un flux figé et une mesure trop ancienne. Le retour du signal seul ne relance pas la mission. |
 | Journal | Sur la 4 roues, accouplez le caisson froid. Provoquez une perte de verrou. Ouvrez **Ateliers → Journal** dans la même session pour retrouver les appuis, les verrous, les données et la coupure d’alimentation. Les 48 dernières transitions sont exportables. |
 
@@ -80,11 +91,13 @@ Dans **Piloter → Compagnon**, saisissez « Attends-moi ! » ou utilisez la dic
 
 Chaque étude est indépendante du pilotage en direct. Les paramètres changent le calcul de l’étude uniquement. La pente du panneau **Énergie** reste un effort résistant simplifié. La lecture animée de l’étude est accélérée. Les cotes et les efforts calculés ne fixent aucune limite physique. [Hypothèses et protocoles](WORKSHOP.md).
 
-Pour rejouer un essai de rampe, d’allée, de suspension ou de lidar après compilation, placez-vous dans un terminal où ROS 2 et le projet sont chargés.
+Pour rejouer un essai de rampe, d’allée, de suspension, d’équilibre ou de lidar après compilation, placez-vous dans un terminal où ROS 2 et le projet sont chargés.
 
 ```bash
 ros2 run half_sim replay < examples/ramp.json
 ros2 run half_sim replay < examples/aisle.json
+ros2 run half_sim replay < examples/balance.json
+ros2 run half_sim replay < examples/spike.json
 ```
 
 Remplacez l’exemple par le fichier exporté. La commande recalcule le résultat à partir des paramètres. Le journal et les partitions ont leurs propres formats. Pour lancer une approche dans **le simulateur ROS local**, choisissez `ros2 run half_sim approach --ros-args -p end:=A` ou `end:=B`, puis recentrez la mule entre les essais. Ajoutez `-p drop_after_s:=1.0` pour interrompre volontairement les mesures après une seconde.
@@ -103,7 +116,7 @@ Ouvrir [la console](http://127.0.0.1:8848/). Maintenir **B**, relâcher, puis ma
 
 La liste permet d’examiner onze profils. Le profil actif porte la mention ROS. Pour en piloter un autre, arrêter avec Ctrl+C puis lancer par exemple `pixi run sim profile:=v33 web:=true`. Sur la V33, la paire de roues fixes et le monobras directeur imposent une trajectoire en courbe. Pour un module de fret, utiliser `pixi run sim upper:=cargo web:=true`.
 
-Si l’exemple d’approche du mur affiche `Stale laser scan`, il n’a reçu aucune mesure valide dans l’axe de déplacement depuis plus de 350 ms. Dans le même domaine ROS, vérifier la fréquence du [lidar virtuel](CONTROL.md) avec `ros2 topic hz /scan` (sur Mac, `pixi run bash scripts/overlay.sh ros2 topic hz /scan`). Quand elle est stable autour de 10 Hz, replacer la mule au point de départ avant de relancer l’essai.
+Si l’exemple d’approche du mur affiche `Stale laser scan`, il n’a reçu aucun balayage exploitable depuis au moins 350 ms. Dans le même domaine ROS, vérifier la fréquence du [lidar virtuel](CONTROL.md) avec `ros2 topic hz /scan` (sur Mac, `pixi run bash scripts/overlay.sh ros2 topic hz /scan`). Quand elle est stable autour de 10 Hz, replacer la mule au point de départ avant de relancer l’essai.
 
 ## Essayer la mission froid
 
@@ -143,6 +156,6 @@ Le curseur **Étude de longueur** calcule séparément une course possible à an
 
 **Limites actuelles.** Dans le laboratoire 3D, le déplacement reste cinématique sur un sol plat. L’étude de freinage sur rampe et celle de la suspension fonctionnent séparément. La masse et la pente modifient la consommation estimée. Le lidar est virtuel et la position des roues est supposée parfaite. Les contacts et les verrous sont logiques. Le bouton Stop coupe une commande logicielle. Il ne garantit aucun arrêt physique. Aucun moteur réel ne doit être raccordé à ce démonstrateur.
 
-Pour [reproduire les approches](WORKSHOP.md#reproduce-a-run), lancez `python3 scripts/workshop_test.py --repeat 10` après compilation et activation de ROS 2. Sur un essai isolé, les vingt approches ont abouti et les deux pertes volontaires du laser ont interrompu la mission. D’autres essais ont dépassé le seuil de 350 ms ou ont signalé une rupture de liaison. La cause de ces retards reste à établir.
+Pour [reproduire les approches](WORKSHOP.md#reproduce-a-run), lancez `python3 scripts/workshop_test.py --repeat 10` après compilation et activation de ROS 2. Sur la série de contrôle de la version 0.4.0, les vingt approches ont abouti avec un âge maximal de 303 ms. Les deux pertes volontaires du laser ont interrompu la mission à 372 et 361 ms. Pendant le développement, d’autres essais se sont arrêtés sur des retards de 355 à 466 ms ou une rupture de liaison simulée. Le seuil de 350 ms reste inchangé. Les mesures de cadence et de réception aident à diagnostiquer les retards.
 
 Les premières contributions peuvent porter sur un test, une mesure ou un seul comportement. [Proposer une contribution](../CONTRIBUTING.md).

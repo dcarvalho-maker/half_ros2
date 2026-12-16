@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <package format="3">
   <name>half_control</name>
-  <version>0.3.0</version>
+  <version>0.4.0</version>
   <description>HALF wheel kinematics, command arbitration and mock controller interface.</description>
   <maintainer email="226322189+dcarvalho-maker@users.noreply.github.com">HALF maintainers</maintainer>
   <license>Apache-2.0</license>

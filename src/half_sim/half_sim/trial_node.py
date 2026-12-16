@@ -36,6 +36,9 @@ def replay():
     try:
         data = json.loads(content)
         request = {key: data[key] for key in ('version', 'case', 'inputs')}
+        if (data.get('model_version') == '0.3.0' and request['case'] == 'approach'
+                and isinstance(request['inputs'], dict)):
+            request['inputs']['drive'] = 'ideal'
         result = evaluate(request)
     except (KeyError, ValueError, TypeError, OverflowError, RecursionError):
         raise SystemExit('Invalid HALF trial')

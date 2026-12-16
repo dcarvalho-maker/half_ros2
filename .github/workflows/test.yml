@@ -8,8 +8,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - name: Verify the score editor, silent beats and sample files
-        run: node --test scripts/test_scores.mjs
+      - name: Verify browser languages, the score editor, silent beats and sample files
+        run: node --test scripts/test_scores.mjs scripts/test_language.mjs
   simulation:
     runs-on: ubuntu-24.04
     container: ros:jazzy-ros-base

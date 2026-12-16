@@ -12,9 +12,13 @@ Each interface has an owner, a candidate transport, a simulation endpoint and a 
 | Battery management system | Local pack supervision and telemetry, CAN or UART under consideration | Homogeneous virtual bank, energy summaries and a simulated heartbeat. No BMS protocol, cell logic or power switching. |
 | UpperHALF | Four seats plus a data interface and an energy budget | [half.sim/1](UPPERHALF.md) runs in a separate process. Use the supplied equipment or replace the virtual endpoint. |
 | Local control | Wired input, radio and operator console | Simulated Twist streams, expiration and explicit handover. No receiver or physical handset required. |
-| Lidar | Range sensing | 360 virtual ranges in an empty rectangular room. |
+| Lidar | Range sensing | Ideal 360-ray room scan. A [separate trial](LOAD_AND_LIDAR.md) injects synthetic errors and reads the selected module profile. |
 | Camera, IMU, fleet gateway | Sensor drivers, network and fleet services to specify | Inventory only. No stream, wireless transport, MQTT broker, tracking or fleet autonomy is provided. |
 | Physical emergency stop and power isolation | Independent hardware architecture | Outside this package. The ROS halt service requests a software hold only. |
+
+## What changes with an UpperHALF
+
+The module profile supplies mass where known, dimensions and a power request. The simulation uses these fields to estimate loads at pickup, check clearance to the virtual laser plane and model acceleration in a separate approach trial. An unknown mass remains unknown. The static levelling study assumes independent corner motion. The current vehicle command still exposes a single lift target. There is no sensor calibration, closed-loop attitude controller or physical load-cell stream in this release.
 
 ## Running graph
 

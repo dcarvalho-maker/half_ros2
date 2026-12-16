@@ -1,0 +1,10 @@
+{
+  "version": "half.trial/1",
+  "case": "balance",
+  "inputs": {
+    "module": "cold",
+    "grade_pct": 8,
+    "cross_pct": 12,
+    "correction_pct": 100
+  }
+}

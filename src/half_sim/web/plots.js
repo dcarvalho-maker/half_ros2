@@ -28,6 +28,81 @@ export function plot(canvas,report,i,fr) {
     ctx.fillStyle=colour;ctx.textAlign=align;ctx.fillText(s,x,y)
   }
   for(let x=30;x<w;x+=45)for(let y=25;y<h;y+=45)dot(x,y,1.1,'#32323c')
+  if(report.case==='approach'){
+    const sheet=report.module,expiry=report.assumptions.expiry_s,angle=rad(c.angle_deg),slope=Math.tan(angle)
+    const scale=89,wall=785,origin=wall-point[6]*scale,mid=130
+    const axis=wall-c.target_m*scale
+    const edge=y=>wall+(mid-y)*slope
+    const stamp=fmt(point[0],2)+' s'
+    const ink='#23242d'
+    text(t('En tête','Leading')+'  '+c.end+'    /    '+fmt(Math.abs(point[2]))+' m/s',28,29,white,'left',22)
+    text(stamp,930,29,white,'right',22)
+    line([axis,38],[axis,217],purple,2,[5,6])
+    line([edge(40),40],[edge(220),220],white,3)
+    for(let y=46;y<218;y+=13)line([edge(y),y],[edge(y)+13,y-6],grey,1.3)
+    const rect=(length,width,fill,stroke=fill,x=origin,y=mid)=>{
+      const a=length*scale/2,b=width*scale/2
+      poly([[x-a,y-b],[x+a,y-b],[x+a,y+b],[x-a,y+b]],fill,stroke)
+    }
+    rect(2.24,1.084,ink,grey)
+    for(const sx of [-1,1])for(const sy of [-1,1]){
+      const x=origin+sx*.9317*scale,y=mid+sy*.747*scale
+      line([x,mid+sy*30],[x,y],grey,5)
+      rect(.755,.283,'#101012',grey,x,y)
+      for(const k of [-1,0,1])line([x+14*k-2,y-7],[x+14*k+2,y+7],'#797982',2)
+    }
+    if(sheet.load_envelope_m)rect(...sheet.load_envelope_m.slice(0,2),'#392f7a',purple)
+    for(const end of [-1,1])text(end>0?c.end:(c.end==='B'?'A':'B'),origin+end*68,mid-10,white,'center',19)
+    dot(origin,mid,12,white);dot(origin,mid,7,solid)
+    if(point[8] && point[4]!=null && point[4]<expiry){
+      for(let k=-3;k<=3;k++){
+        if(point[11][k+3]==null)continue
+        const a=rad(k),d=point[11][k+3]*scale
+        const hit=[origin+d*Math.cos(a),mid-d*Math.sin(a)]
+        line([origin,mid],hit,purple,k===0?2:.85);dot(...hit,2,white)
+      }
+    }
+    const measure=point[3]==null||point[4]>=expiry?'—':fmt(point[3],3)+' m'
+    text(t('Lidar','LiDAR')+'  '+measure,28,262,purple,'left',23)
+    text(t('Scène','Scene')+'  '+fmt(point[6],3)+' m',932,262,white,'right',23)
+    // Sliding scale in millimetres. No line bridges a missing measurement.
+    const start=Math.max(0,i-23),view=rows.slice(start,i+1)
+    const left=100,right=922,top=307,base=441
+    const horizon=Math.max(.1,point[0]-view[0][0])
+    const err=d=>1000*(d-c.target_m)
+    const values=view.flatMap(row=>[row[3],row[6],row[7]].filter(d=>d!=null).map(err))
+    const low=Math.min(-35,Math.floor(Math.min(...values)/10)*10)
+    const high=Math.max(35,Math.ceil(Math.max(...values)/10)*10)
+    const X=t=>left+(right-left)*(t-view[0][0])/horizon
+    const Y=e=>base-(base-top)*(e-low)/(high-low)
+    ctx.fillStyle='#322a61'
+    ctx.fillRect(left,Y(25),right-left,Y(-25)-Y(25))
+    line([left,Y(0)],[right,Y(0)],purple,1.5,[7,5])
+    text('mm',left-15,top-18,grey,'right',17)
+    for(const y of [low,high])text((y>0?'+':'')+y,left-15,Y(y)+6,grey,'right',17)
+    for(const index of [6,3]){
+      const colour=index===6?white:purple
+      let last=null
+      for(const row of view){
+        const d=row[index]
+        if(d==null||(index===3&&row[4]>=expiry)){last=null;continue}
+        const p=[X(row[0]),Y(err(d))]
+        if(last)line(last,p,colour,index===6?2.5:3,index===6?[7,6]:[])
+        if(index===3)dot(...p,3.4,colour)
+        last=p
+      }
+      if(last)dot(...last,index===6?6:4,colour)
+    }
+    for(const row of view)if(row[7]!=null && row[4]<expiry){
+      const x=X(row[0]),y=Y(err(row[7]))
+      ctx.strokeStyle=grey;ctx.lineWidth=1.5;ctx.beginPath()
+      ctx.arc(x,y,4.7,0,Math.PI*2);ctx.stroke()
+    }
+    text(fmt(view[0][0],1)+' s',left,483,grey,'left',19)
+    text(t('○  Rayon central    ·    Bande ±25 mm','○  Centre beam    ·    Band ±25 mm'),510,483,grey,'center',19)
+    text(fmt(point[0],1)+' s',right,483,grey,'right',19)
+    return
+  }
   if(report.case==='warehouse'){
     const [yaw,steer,,margin,name,touching]=point
     const scale=Math.min(648/Math.max(3.2,r.swept_m),406/Math.max(2.9,c.width_m,r.swept_m))

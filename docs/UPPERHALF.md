@@ -57,6 +57,12 @@ All lab commands are JSON objects inside `std_msgs/msg/String`. One control clie
 | swap | wh, soc | Stationary hot replacement with a matching cartridge and at least one other pack still present. |
 | conditions | payload_kg, grade_pct | At rest, extra test mass 0–1000 kg and uphill resistance 0–30%. These are input ranges only. |
 
+## How the module changes the vehicle
+
+The [balance and wall studies](LOAD_AND_LIDAR.md) read the same module catalogue as the exchange. Changing the module can change the total mass, outer dimensions and height relative to the scanner. A missing mass blocks inertia and reaction estimates. The example manifests have no measured centre of mass. The lab uses the centre of the load envelope as an explicit assumption. The study lets you move it and add payload.
+
+For a new module, document the weighing configuration, tray dimensions, centre in the seat frame, overhangs, any geometry crossing the sensor plane, the usable lift range and power draw by mode. Check these against the completed assembly. A graphic showing a clear laser plane only tests one intersection.
+
 ## Frame and exchange model
 
 The four `socket_0…3` frames on the V20 are ordered AG, AD, BG, BD. In metres their centres are (−0.770, +0.285), (−0.770, −0.285), (+0.770, +0.285), (+0.770, −0.285). A and B label the ends. G and D label the sides. The neutral seat is 0.5341 m high. Each 0.172 m foot has a 70 mm insertion envelope. The contact disk and cone are simplified cylinders. The example uses the V20 station at 0.740 m only. Do not apply it to the lower warehouse platform.

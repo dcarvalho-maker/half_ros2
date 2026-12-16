@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <package format="3">
   <name>half_description</name>
-  <version>0.3.0</version>
+  <version>0.4.0</version>
   <description>Geometry and URDF for the four-wheel-steering HALF mobile base.</description>
   <maintainer email="226322189+dcarvalho-maker@users.noreply.github.com">HALF maintainers</maintainer>
   <license>Apache-2.0</license>

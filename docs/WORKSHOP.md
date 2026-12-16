@@ -4,7 +4,7 @@
 
 A mule has stopped. Is it waiting for someone, asking for help or unable to move? A designer can try the first idea with a gaze, a pause and a shift of the suspension. A controls engineer can test the third one by interrupting the laser. A person watching should be able to tell them apart.
 
-**Scope.** Version 0.3.0 is a simulator. The web lab runs the shared Python models locally in a browser worker. The ROS console connects to a local ROS 2 simulation. The studies below have no actuator publishers. Changing a brake assumption in a study leaves the manual drive, cold delivery and the energy ledger unchanged. The three-dimensional drive remains kinematic.
+**Scope.** Version 0.4.0 is a simulator. The web lab runs the shared Python models locally in a browser worker. The ROS console connects to a local ROS 2 simulation. The studies below have no actuator publishers. Changing a brake assumption in a study leaves the manual drive, cold delivery and the energy ledger unchanged. The three-dimensional drive remains kinematic.
 
 ## Choose an experiment
 
@@ -14,6 +14,7 @@ A mule has stopped. Is it waiting for someone, asking for help or unable to move
 | [Ramp](https://www.halfplatform.com/ros2/lab?lang=en&model=v20&workshop=ramp) | Keep the downhill run and change the leading end. Repeat with a full battery. | A trial |
 | [Aisle](https://www.halfplatform.com/ros2/lab?lang=en&model=v20b4&workshop=warehouse) | Compare a half-turn and a straight reverse exit. Compare the bare base and a load under the beam. | A trial |
 | [Suspension](https://www.halfplatform.com/ros2/lab?lang=en&model=v20&workshop=terrain) | Compare 330.304 and 400 mm arms, then increase the bump. | A trial |
+| [Balance](https://www.halfplatform.com/ros2/lab?model=v20&workshop=balance) | Pick up the cold box, compare wheel and cone loads on a slope, then level the deck. | A trial |
 | [Lidar](https://www.halfplatform.com/ros2/lab?lang=en&model=v20&workshop=approach) | Compare a lost scan, a close obstacle and a frozen state with either end leading. | A trial |
 | [Log](https://www.halfplatform.com/ros2/lab?lang=en&model=v20&workshop=journal) | In the lab, run a cold-box pickup and break a lock. Open the log in the same session. | A timeline |
 
@@ -23,7 +24,7 @@ For **Expression**, try [Tempo](../examples/tempo.json) in **Character → Impor
 
 ## A file another person can reproduce
 
-On the four study pages, change one setting, press **Run trial** and use the slider to inspect the trace. Its playback is accelerated. Read the time axis or sample columns for simulated time. The export records the inputs, version of the model, units in the field names, assumptions, samples, events and result. Sample columns belong to that specific case. Importing an export recalculates the result from the inputs. A hand-edited result cannot affect the calculation.
+On the five study pages, change one setting, press **Run trial** and use the slider to inspect the trace. Its playback is accelerated. Read the time axis or sample columns for simulated time. The export records the inputs, version of the model, units in the field names, assumptions, samples, events and result. Sample columns belong to that specific case. Importing an export recalculates the result from the inputs. A hand-edited result cannot affect the calculation.
 
 The minimal request is a JSON object. Use a full stop for decimal values in JSON.
 
@@ -41,6 +42,8 @@ ros2 run half_sim replay < /tmp/half-ramp.json
 ros2 run half_sim replay < examples/aisle.json
 ros2 run half_sim replay < examples/suspension.json
 ros2 run half_sim replay < examples/laser.json
+ros2 run half_sim replay < examples/spike.json
+ros2 run half_sim replay < examples/balance.json
 ```
 
 On Apple Silicon prefix each command with `pixi run bash scripts/overlay.sh`. Replay accepts a full report or a request up to 128 KiB. The local console uses `POST /study` with the three request fields. The ROS node accepts compact requests of up to 4096 characters. In separate, sourced terminals on the same isolated domain, start the calculation node, listen for the result, then submit a request.
@@ -95,13 +98,17 @@ One calculation changes the V20 pivot-to-steering-axis distance while preserving
 
 The calculation stops when a corner unloads. The chart then shows the last four-contact state. Final deflections are unknown. Sag is measured from an unloaded spring. The two calculations have no measured linkage ratio between them. Damping, compliance, dynamic pitch, impact, stability limits and physical travel stops require measurements.
 
+## Balance · the load path
+
+In the lab, follow the centre of gravity as the V20 takes the load from the bay and puts it back. In **Balance**, the timeline separates pickup, slope and attitude correction. Compare the spread between the largest and smallest reactions for each set of supports. **Offset load**, **Travel limit** and **Unloaded cone** explore the limits of this model. [Assumptions and examples](LOAD_AND_LIDAR.md).
+
 ## A and B · looking in the direction of travel
 
-[Source](../src/half_sim/half_sim/proximity.py) · [Live node](../src/half_sim/half_sim/approach.py) · [Request](../examples/laser.json)
+[Wall fit](../src/half_sim/half_sim/wall.py) · [Paired trials](../src/half_sim/half_sim/wall_trial.py) · [Live node](../src/half_sim/half_sim/approach.py) · [Request](../examples/laser.json)
 
 The lab's **Cam A** and **Cam B** look out from opposite ends. They render the same 12 × 10 m room as the ideal laser. Wall labels indicate world coordinates. The age is the age of the pose used to render the virtual view. Laser range is measured from the centre. The end lights are a visual study. The leading end shows the gaze. The opposite end displays a separate red pattern on a simulated stop. No camera driver, image topic or physical signalling system is connected.
 
-The isolated **Lidar** study simulates an approaching wall, a frozen producer, a measurement dropout or a close object. A stale scan stops the requested motion. A frozen producer leaves the live state unknown. The study checks that a later measurement alone does not restart the mission.
+[Compare two controllers](LOAD_AND_LIDAR.md) under independent noise, shared bias, missed returns and latency. The isolated **Lidar** study simulates an approaching wall, a frozen producer, a measurement dropout or a close object. A stale scan stops the requested motion. A frozen producer leaves the live state unknown. The study checks that a later measurement alone does not restart the mission.
 
 To try the live ROS example start the default simulation in a separate terminal. Run one line below at a time. Return to the origin with the console or `/reset_pose` between runs, while stationary and with no active mission.
 
@@ -118,6 +125,8 @@ The last command intentionally fails. It ignores new scans after one second. `/h
 ### Reproduce a run
 
 Use `python3 scripts/workshop_test.py --repeat 10` in a sourced workspace. The script starts its own local simulation, checks the studio and trials, then alternates ten approaches per end. It injects a scan loss at each end after those 20 approaches. The script fails on any unexpected termination and reports the reason. Keep the failed runs alongside the successful ones.
+
+On a 0.4.0 Apple Silicon run, **20 of 20 nominal approaches** arrived within tolerance. The maximum observed age in those runs was **303 ms**. Both forced losses stopped the mission, at 372 and 361 ms. During development, separate attempts on this Mac aborted after gaps of 355 to 466 ms or a simulated computer link fault. The simulator now schedules scans against a fixed cadence and the approach node subscribes to the latest scan with best-effort delivery. The diagnostic counters help distinguish reception delay from control-loop delay. A successful run does not rule out host scheduling delays. The 350 ms cutoff is unchanged.
 
 On one isolated Apple Silicon run of the 0.3 simulation, all 20 approaches reached the requested 2.20 m range within the 25 mm tolerance. The largest observed gap was 242 ms. Both deliberate losses ended in `stale_scan`. Other runs on the same host stopped at gaps of 369 and 374 ms, or refused a pose reset after a `link_computer` fault. The cause of those delays is unresolved. The 350 ms gate stayed in place. These results describe local software timing and carry no guarantee for a vehicle.
 

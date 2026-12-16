@@ -2,16 +2,16 @@
 import {studio} from './editor.js'
 import {experiment} from './experiments.js'
 
-export const sections=['signature','ramp','warehouse','terrain','approach','journal']
+export const sections=['signature','ramp','warehouse','terrain','approach','balance','journal']
 const captions=[
-  ['Expression','Rampe','Allée','Suspension','Lidar','Journal'],
-  ['Expression','Ramp','Aisle','Suspension','Lidar','Log']
+  ['Expression','Rampe','Allée','Suspension','Lidar','Assiette','Journal'],
+  ['Expression','Ramp','Aisle','Suspension','Lidar','Balance','Log']
 ]
 
 function journal(root,{fr,current,save}) {
   const t=(a,b)=>fr?a:b
   root.innerHTML=`<section class="hw-main hw-log">
-    <div class="hw-lead"><div class="hw-id">06 / 06 · UPPERHALF</div>
+    <div class="hw-lead"><div class="hw-id">07 / 07 · UPPERHALF</div>
       <h2>${t('Journal de la mule','Mule log')}</h2>
       <p>${t('États observés dans le laboratoire. Appuis et verrous dans l’ordre AG, AD, BG, BD.','Lab states. Contacts and locks in AG, AD, BG, BD order.')}</p></div>
     <div class="hw-table"><table><thead><tr>${(fr?['Temps','Phase','Appuis','Verrous','Données','Puissance','Signal']:['Time','Phase','Seats','Locks','Data','Power','Signal']).map(title=>`<th>${title}</th>`).join('')}</tr></thead><tbody></tbody></table></div>
@@ -89,7 +89,7 @@ export function createWorkshop(config) {
   dialog.className='half-workshop'
   dialog.setAttribute('aria-label',t('Ateliers HALF','HALF workshops'))
   dialog.innerHTML=`<header class="hw-top"><div class="hw-stripes"><i></i><i></i><i></i></div>
-    <div class="hw-brand"><b>HALF</b><span>ROS 2 · 0.3</span></div>
+    <div class="hw-brand"><b>HALF</b><span>ROS 2 · 0.4</span></div>
     <nav aria-label="${t('Atelier','Workshop')}">${sections.map((id,i)=>`<button data-kind="${id}">${captions[fr?0:1][i]}</button>`).join('')}</nav>
     <button class="hw-back" title="${t('Retour au laboratoire','Return to lab')}">${t('Laboratoire','Lab')} ↗</button></header>
     <div class="hw-wrap"></div><footer class="hw-foot">
@@ -147,7 +147,9 @@ export function createWorkshop(config) {
     dispose=kind==='signature'?studio(content,opts):kind==='journal'?journal(content,opts):experiment(content,opts,kind,index+1)
     content.scrollTop=0
     route(kind)
-    dialog.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})
+    const selected=dialog.querySelector('[data-kind][aria-pressed=true]')
+    selected?.focus({preventScroll:true})
+    selected?.scrollIntoView({block:'nearest',inline:'nearest'})
   }
   function cleanup(){
     dispose?.();dispose=undefined;clearInterval(interval)

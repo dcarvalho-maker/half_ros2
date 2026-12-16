@@ -1,3 +1,4 @@
+import {fr,t,localise,translate} from './locale.js'
 import * as T from './three.module.js'
 import {jouerSon, YEUX} from './companion.js'
 import {cueFrame,playScore,phraseEvent,postureLabel} from './scores.js'
@@ -5,14 +6,16 @@ import {createWorkshop,sections} from './workshop.js'
 import {mountDisplays,room} from './sight.js'
 import {laboratory} from './lab.js'
 import {trayView} from './tray.js'
+import {gravityMarker} from './gravity.js'
 
 const $ = id => document.getElementById(id)
-const {current, models, plate, equipment, devices} = await fetch('/profiles').then(r=>r.json())
+const {current, models, plate, equipment, devices} = await fetch('/profiles').then(r=>r.json()).then(localise)
 const input = (...command) => fetch('/input', {
   method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(command)
 })
 const container = $('stage'), scene = new T.Scene()
 const tray = trayView(scene,equipment)
+const gravity = gravityMarker(T,scene)
 const renderer = new T.WebGLRenderer({antialias:true,alpha:true})
 renderer.setPixelRatio(Math.min(devicePixelRatio,2))
 renderer.shadowMap.enabled=true
@@ -42,7 +45,7 @@ scene.add(grid)
 let angles=[-.94,.54], zoom=1, active, robot, joints={}, state={}, sound, sequence, held, drag
 const world=room(T,scene)
 let displays, onboard='', cueStart=0, cancelSong, received=0
-const caption=key=>({v20:'4 roues',v33:'3 roues',v33base:'3 roues · base nue',v20b4:'4 bras',v20b2:'4 bras · base nue'}[key]||models[key].name)
+const caption=key=>({v20:t('4 roues','4 wheels'),v33:t('3 roues','3 wheels'),v33base:t('3 roues · base nue','3 wheels · bare base'),v20b4:t('4 bras','4 arms'),v20b2:t('4 bras · base nue','4 arms · bare base')}[key]||models[key].name)
 const targets = new T.Vector3()
 const v = str => str.split(' ').map(Number)
 function build(key){
@@ -106,7 +109,7 @@ function build(key){
   $('meta').textContent='HALF   /   '+p.family
   $('title').textContent=caption(key)
   document.querySelectorAll('[data-camera]').forEach(b=>b.hidden=key!==current)
-  $('spec').textContent=(p.wheels===4?'Pivots ':'Essieux ')+Math.round(p.span*1000)+' mm · Ø '+Math.round(p.radius*2000)+' mm · '+(p.upper==='none'?'base nue':p.upper)
+  $('spec').textContent=(p.wheels===4?'Pivots ':t('Essieux ','Axles '))+Math.round(p.span*1000)+' mm · Ø '+Math.round(p.radius*2000)+' mm · '+(p.upper==='none'?t('base nue','bare base'):p.upper)
   $('spec').dataset.base=$('spec').textContent
   $('lab').hidden=key!==current
   $('liveBar').hidden=key!==current
@@ -121,7 +124,7 @@ function build(key){
     if(p.family==='swing4'&&y){
       x=0;el.dataset.cmd=[x,y,w].join(',')
     }
-    if(y)el.textContent=p.family==='swing4'?(y>0?'← Latéral':'Latéral →'):(y>0?'↖ Crabe':'Crabe ↗')
+    if(y)el.textContent=p.family==='swing4'?(y>0?t('← Latéral','← Side'):t('Latéral →','Side →')):(y>0?t('↖ Crabe','↖ Crab'):t('Crabe ↗','Crab ↗'))
     el.disabled=(p.wheels===3&&(!!y||!x)) || (p.family==='swing4'&&!!x&&(!!y||!!w)) || (key==='v34'&&(!x||!!y))
     el.dataset.available=String(!el.disabled)
   })
@@ -158,7 +161,7 @@ for(const [id,az,el,z] of [['orbit',-.94,.54,1],['top',-1.57,1.57,1],['side',-Ma
     if(id==='detail')targets.set(-p.span/2,-p.width/2,p.radius)
   }
 }
-const mm=(x,d=1)=>(x*1000).toFixed(d).replace('.',',')
+const mm=(x,d=1)=>(x*1000).toFixed(d).replace('.',fr?',':'.')
 function inspectArms(show){
   const a=models[active].arms
   $('arms').setAttribute('aria-pressed',String(show))
@@ -181,14 +184,14 @@ function inspectArms(show){
   if(a.length){
     $('nominal').click()
     actualArm()
-  } else $('actual').textContent=a.swing?'Pivot → roue  '+mm(a.swing,0)+' mm':
-    (a.front?'Bras A  '+mm(a.front,0)+' mm':'A · Fusées fixes')+' · Chasse B  '+mm(a.trail,0)+' mm'
+  } else $('actual').textContent=a.swing?t('Pivot → roue  ','Pivot → wheel  ')+mm(a.swing,0)+' mm':
+    (a.front?t('Bras A  ','Arm A  ')+mm(a.front,0)+' mm':t('A · Fusées fixes','A · Fixed spindles'))+t(' · Chasse B  ',' · Trail B  ')+mm(a.trail,0)+' mm'
 }
 function actualArm(){
   const a=models[active].arms
   if(!a.length||$('measure').hidden)return
   const q=active===current?(shownJoints().ag_suspension||0):0
-  $('actual').textContent='Entraxe '+mm(a.length)+' mm · Angle '+(q*180/Math.PI).toFixed(1).replace('.',',')+'° · Portée au sol '+mm(a.reach*Math.cos(q)+a.dz*Math.sin(q))+' mm · Déport '+mm(a.offset,0)+' mm'
+  $('actual').textContent=t('Entraxe ','Length ')+mm(a.length)+' mm · Angle '+(q*180/Math.PI).toFixed(1).replace('.',fr?',':'.')+t('° · Portée au sol ','° · Ground reach ')+mm(a.reach*Math.cos(q)+a.dz*Math.sin(q))+t(' mm · Déport ',' mm · Offset ')+mm(a.offset,0)+' mm'
 }
 $('arms').onclick=()=>{
   selectCamera()
@@ -211,7 +214,7 @@ $('length').oninput=()=>{
   $('sweep').setAttribute('d',`M${x0} ${y0} L${cx} ${cy} L${x1} ${y1} M${x0} ${y0} H270 V${y1} H${x1}`)
   $('arm_line').setAttribute('d','M27 137 L'+xy(0).join(' '))
   $('arm_mm').textContent=mm(length)+' mm'
-  $('stroke').textContent='Bas '+mm(lo)+' mm · Haut +'+mm(hi)+' mm · Course '+mm(hi-lo)+' mm'
+  $('stroke').textContent=t('Bas ','Low ')+mm(lo)+t(' mm · Haut +',' mm · High +')+mm(hi)+t(' mm · Course ',' mm · Travel ')+mm(hi-lo)+' mm'
 }
 $('nominal').onclick=()=>{
   $('length').value=models[active].arms.length*1000
@@ -264,7 +267,7 @@ function say(key){
 function attitude(){
   const body=state.cue?.body
   const live=state.live&&active===current&&performance.now()-received<600
-  const status=live?postureLabel(true,body):'État inconnu'
+  const status=live?postureLabel(fr,body):t('État inconnu','State unknown')
   const space=body?.active && models[current].family!=='swing4'?' · Pose '+Math.round(body.lift_m*1000)+' mm':''
   if($('posture').textContent!==status)$('posture').textContent=status
   $('posture').dataset.phase=live?body?.phase||'neutral':'offline'
@@ -274,7 +277,7 @@ function attitude(){
   $('phrase').disabled=!live
 }
 const workshop=createWorkshop({
-  fr:true,
+  fr,
   current:()=>({...state,profile:current,live:!!state.live&&performance.now()-received<950,
     moving:state.speed?.some(n=>Math.abs(n)>.001)}),
   stop:()=>$('stop').click(),
@@ -311,7 +314,7 @@ $('lift').oninput=e=>input('lift',+e.target.value/1000)
 $('sound').onclick=async()=>{
   if(sound){await sound.close();sound=null}
   else {sound=new AudioContext();await sound.resume();jouerSon(sound,'tic',sound.destination,.27)}
-  $('sound').textContent=sound?'Couper le son':'Activer le son'
+  $('sound').textContent=sound?t('Couper le son','Mute'):t('Activer le son','Enable sound')
 }
 for(const b of document.querySelectorAll('[data-cue],[data-phrase]')) b.onclick=()=>say(b.dataset.cue||b.dataset.phrase)
 $('words').onsubmit=e=>{
@@ -329,9 +332,9 @@ function drawEyes(t){
     eyes.fillStyle=on?frame.teinte:'#273332';eyes.globalAlpha=on?frame.lum:1
     eyes.beginPath();eyes.arc(5+i*6+k*108,5+j*6,2.24,0,Math.PI*2);eyes.fill()
   }))
-  $('emotion').textContent=(cue.signature?.name||(cue.event==='idle'&&cue.character)||YEUX[cue.eyes].nom)+' · '+cue.lead
+  $('emotion').textContent=(cue.signature?.name||(cue.event==='idle'&&cue.character)||translate(YEUX[cue.eyes].nom))+' · '+cue.lead
 }
-function frame(t){
+function frame(timestamp){
   if(document.querySelector('.half-workshop[open]')){
     setTimeout(()=>requestAnimationFrame(frame),100)
     return
@@ -348,6 +351,7 @@ function frame(t){
   const [x,y,a]=direct&&state.pose||[0,0,0]
   grid.position.set(-x,-y,0);robot.rotation.z=a
   tray.update(direct?state.upper:null,[x,y],exploded,!$('measure').hidden)
+  gravity(state.upper,a,direct&&state.live&&performance.now()-received<600&&!exploded&&!onboard&&$('measure').hidden)
   const displayed=direct?shownJoints():{}
   for(const [name,j] of Object.entries(joints)){
     const pos=displayed[j.source||name]||0
@@ -359,12 +363,12 @@ function frame(t){
   if(onboard){
     const age=Math.max(0,performance.now()-received)+(state.state_age_s||0)*1000
     const stale=!state.live||age>600
-    $('cameraInfo').textContent='Vue simulée '+onboard+' · '+(stale?'Flux interrompu · état inconnu':
-      'Pose '+Math.round(age)+' ms · '+(state.cue?.lead||'—')+' en tête')
+    $('cameraInfo').textContent=t('Vue simulée ','Virtual view ')+onboard+' · '+(stale?t('Flux interrompu · état inconnu','Stream interrupted · state unknown'):
+      'Pose '+Math.round(age)+' ms · '+(state.cue?.lead||'—')+t(' en tête',' leading'))
     container.classList.toggle('stale',stale)
   }else container.classList.remove('stale')
   renderer.render(scene,camera)
-  if(direct)drawEyes(t/1000)
+  if(direct)drawEyes(timestamp/1000)
   requestAnimationFrame(frame)
 }
 async function poll(){
@@ -374,13 +378,13 @@ async function poll(){
     received=performance.now()
     if(requested){if(sections.includes(requested))workshop.open(requested);requested=null}
     const live=active===current
-    $('live').textContent=live?'Simulation en direct':'Aperçu URDF'
+    $('live').textContent=live?t('Simulation en direct','Live simulation'):t('Aperçu URDF','URDF preview')
     if(live){lab.update(state);attitude()}
     $('pose').textContent=live?'X '+state.pose[0].toFixed(2)+'   Y '+state.pose[1].toFixed(2)+' m':''
     $('speed').textContent=(3.6*Math.hypot(...state.speed.slice(0,2))).toFixed(1)+' km/h'
     const end=onboard||state.cue?.lead||'B'
     $('range').textContent=!live?'':'Lidar '+end+' · '+(state.scan&&state.scan_age_s<.35?
-      state.scan[end==='A'?0:180].toFixed(2)+' m · centre':'mesure indisponible')
+      state.scan[end==='A'?0:180].toFixed(2)+t(' m · centre',' m · centre'):t('mesure indisponible','reading unavailable'))
     actualArm()
     $('mm').textContent=Math.round((state.joints?.deck_lift||0)*1000)+' mm'
     if(state.cue&&sequence!==state.cue.seq){
@@ -389,7 +393,7 @@ async function poll(){
       else if(sound&&live&&state.cue.sound)jouerSon(sound,state.cue.sound,sound.destination,.33)
       sequence=state.cue.seq
     }
-  }catch(err){state.live=false;cancelSong?.();release();attitude();$('live').textContent='Hors connexion';if(err instanceof TypeError)console.warn(err)}
+  }catch(err){state.live=false;cancelSong?.();release();attitude();$('live').textContent=t('Hors connexion','Offline');if(err instanceof TypeError)console.warn(err)}
   setTimeout(poll,state.cue?.body?.active||state.status==='moving'?28:65)
 }
 build(current);requestAnimationFrame(frame);poll()

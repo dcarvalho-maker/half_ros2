@@ -1,6 +1,11 @@
 import {plot} from './plots.js'
+import {wallFields,wallLabels,wallPanel} from './wall.js'
+import {balanceFields,balanceLabels,balancePanel,balancePresets} from './balance.js'
+import {balancePlot} from './balance-plot.js'
 
 const labels={
+  ...wallLabels,
+  ...balanceLabels,
   A:['A','A'],B:['B','B'],up:['Montée','Uphill'],down:['Descente','Downhill'],
   power:['Perte de traction','Traction power loss'],radio:['Perte radio','Radio loss'],
   laser:['Laser interrompu','Lost laser'],none:['Aucun','None'],frozen:['Calcul figé','Frozen state'],
@@ -22,6 +27,7 @@ const common={
   grip:['Adhérence μ','Grip μ',.65,.02,1,.01]
 }
 const fields={
+  balance:balanceFields,
   ramp:{
     direction:['Trajet initial','Initial travel',['down','up']],end:common.end,
     grade_pct:['Pente · %','Grade · %',10,0,30,.5], payload_kg:common.payload_kg,
@@ -53,30 +59,38 @@ const fields={
   },
   approach:{
     end:common.end,target_m:['Cible · m','Target · m',2.2,2.1,5.5,.01],
-    fault:['Incident','Incident',['none','laser','obstacle','frozen']]
+    ...wallFields
   }
 }
 const headings={
+  balance:['Centre de gravité','Centre of gravity','V20 · Prise, pente et correction.','V20 · Pickup, slope and levelling.'],
   ramp:['Freiner en pente','Braking on a slope','4 roues · Départ opposé sur demande après 10 s de maintien.','4 wheels · Opposite end leads on request after a 10 s hold.'],
   warehouse:['Pivoter ou ressortir ?','Turn or reverse out?','4 bras · Vue de dessus, trajectoire théorique même en cas de contact.','4 arms · Top view, planned path shown even after contact.'],
   terrain:['Suspension et relief','Suspension and terrain','4 roues · Force et compression de chaque appui. AG est le côté A gauche.','4 wheels · Corner force and compression. AG means A, left side.'],
   approach:['Approcher une paroi','Approach a wall','4 roues · Lidar à 10 Hz. Délai maximal de 350 ms.','4 wheels · Laser at 10 Hz. Data expires after 350 ms.']
 }
 const hints={
+  balance:['Positions du centre de gravité supposées. Les quatre appuis ont la même raideur. Le levage indépendant est une hypothèse de calcul. Cette étude ne commande pas les bras.','Assumed centres of gravity and identical support stiffness. Independent corner lift is hypothetical. This study sends no commands to the arms.'],
   ramp:['La batterie à 100 % refuse la récupération. L’icône indique la position du repère de la mule. Les forces de freinage sont des hypothèses.','At 100% the battery refuses regeneration. The icon tracks the reference position. Brake forces are assumptions.'],
   warehouse:['Une hauteur de charge nulle désigne la base seule. Le calcul échantillonne le pivot par degré. Les cotes excluent les tolérances.','Zero load height means no cargo. Sampled at one-degree intervals. Dimensions exclude tolerances.'],
   terrain:['Étude quasi statique à ressorts linéaires. La course géométrique diffère de la compression sous charge.','Quasi-static study with linear springs. Geometric travel differs from loaded deflection.'],
-  approach:['Essayez une perte de mesure des deux côtés. Le retour du signal ne relance pas la mission.','Try losing the reading at either end. A restored signal never restarts a mission.']
+  approach:['Profils de surface hypothétiques. La distance simulée sert à vérifier l’arrêt. La commande reçoit les mesures du lidar à 10 Hz.','Surface settings are hypothetical. The controller receives 10 Hz scans. Simulated distance is used to check the stop.']
 }
 const defaults=k=>Object.fromEntries(Object.entries(fields[k]).map(([name,v])=>[name,Array.isArray(v[2])?v[2][0]:v[2]]))
 const presets={
+  balance:balancePresets,
   ramp:[['Batterie pleine','Full battery',{soc_pct:100}],['Dérive','Drift',{hold_n:50}],['Glissant','Slippery',{grip:.04}]],
   warehouse:[['Sous le rack','Below rack',{obstacle:'rack',pitch_m:4,width_m:1.8}],['Avec charge','Loaded',{obstacle:'rack',pitch_m:4,width_m:1.8,load_height_m:.85}]],
   terrain:[['Bras 400 mm','400 mm arms',{arm_mm:400}],['Perte d’appui','Contact loss',{bump_mm:100,spring_n_mm:70}]],
-  approach:[['Côté A','End A',{end:'A'}],['Perte du laser','Lost laser',{fault:'laser'}]]
+  approach:[['Pic −20 mm','−20 mm spike',{fault:'spike',drive:'ideal'}],
+    ['Biais +60 mm','+60 mm bias',{bias_mm:60,drive:'ideal'}],
+    ['Paroi sombre','Dark wall',{module:'cold',surface:'dark',angle_deg:30,lag_ms:40}],
+    ['Perte du laser','Lost laser',{fault:'laser',end:'A'}],
+    ['Charge haute','Tall load',{module:'survey',extra_height_mm:150}],
+    ['Bruit commun','Shared noise',{drive:'ideal',common_mm:10,seed:319}]]
 }
 
-export function experiment(root,{fr,calculate,save,load,notify},kind,index) {
+export function experiment(root,{fr,calculate,save,load,notify,current},kind,index) {
   const lang=fr?0:1,t=(a,b)=>fr?a:b,desc=headings[kind]
   const word=k=>labels[k]?.[lang]||k
   const format=(x,n=2,unit='')=>x==null?'—':x.toFixed(n).replace('.',fr?',':'.')+unit
@@ -88,7 +102,7 @@ export function experiment(root,{fr,calculate,save,load,notify},kind,index) {
     return `<label>${name}<input type="number" name="${k}" required step="${step}" min="${min}" max="${max}" value="${d}"></label>`
   }
   root.innerHTML=`<section class="hw-main">
-    <div class="hw-lead"><div class="hw-id">0${index} / 06 · ${t('ESSAI VIRTUEL','VIRTUAL TRIAL')}</div>
+    <div class="hw-lead"><div class="hw-id">0${index} / 07 · ${t('ESSAI VIRTUEL','VIRTUAL TRIAL')}</div>
       <h2>${desc[lang]}</h2><p>${desc[lang+2]}</p></div>
     <canvas class="hw-plot" role="img" width="1440" height="750" aria-label="${desc[lang]}"></canvas>
     <div class="hw-scrub"><button data-t="play">▶</button><input data-t="time" type="range" min="0" step="1" aria-label="${t('Progression de l’essai','Trial progress')}"><output></output></div>
@@ -103,11 +117,20 @@ export function experiment(root,{fr,calculate,save,load,notify},kind,index) {
     </aside>`
   const $=k=>root.querySelector('[data-t="'+k+'"]')
   const form=root.querySelector('form'), canvas=root.querySelector('canvas')
+  const wall=kind==='approach'?wallPanel(root,{t,word,format,fr}):null
+  const balance=kind==='balance'?balancePanel(root,{t,word,format},frame=>{
+    if(report){pause();$('time').value=String(frame);draw()}
+  }):null
   let report,serial=0,id,active=true,playing=false
   const selection=() => Object.fromEntries([...form.elements].filter(x=>x.name).map(x=>
     [x.name,x.type==='checkbox'?x.checked:x.type==='number'?x.valueAsNumber:x.value]))
   function toggleFields(){
     const values=selection()
+    if(kind==='approach'){
+      const height=form.elements.extra_height_mm
+      height.disabled=values.module==='bare'
+      if(height.disabled)height.value=0
+    }
     for(const key of ['pitch_m','beam_m'])if(form.elements[key])form.elements[key].disabled=values.obstacle!=='rack'
     for(const key of ['load_width_m','load_length_m','shift_m'])if(form.elements[key])form.elements[key].disabled=!values.load_height_m
   }
@@ -121,6 +144,8 @@ export function experiment(root,{fr,calculate,save,load,notify},kind,index) {
     toggleFields()
   }
   function results(){
+    if(wall)return wall.update(report)
+    if(balance)return balance.update(report)
     const r=report.result, items=[]
     const show=(a,b,v)=>items.push([t(a,b),v])
     const yesno=ok=>ok?t('Libre','Clear'):t('Conflit','Conflict')
@@ -157,11 +182,6 @@ export function experiment(root,{fr,calculate,save,load,notify},kind,index) {
       show('Empattement','Wheelbase',format(r.wheelbase_m,3,' m'))
       show('Appuis','Contacts',r.continuous_contact?t('4 roues','4 wheels'):t('Perte','Lost'))
       show('Marge μ','Grip margin',format(r.grip_margin))
-    }else{
-      show('Issue','Outcome',word(r.result))
-      show('Dernier relevé','Last reading',format(r.distance_m,3,' m'))
-      show('Âge','Age',format(1000*r.age_s,0,' ms'))
-      show('Reprise auto','Auto resume',r.resumed?t('Oui','Yes'):t('Non','No'))
     }
     const output=root.querySelector('.hw-results')
     output.replaceChildren()
@@ -177,6 +197,10 @@ export function experiment(root,{fr,calculate,save,load,notify},kind,index) {
   function draw(){
     if(!report||!active)return
     const i=Number($('time').value)
+    if(balance){
+      balancePlot(canvas,report,i,fr)
+      return balance.draw(report,i)
+    }
     plot(canvas,report,i,fr)
     const phase=report.samples[i]?.[4]
     root.querySelector('output').textContent=kind==='ramp'?word(phase):`${i+1}/${Math.max(1,report.samples.length)}`
@@ -194,7 +218,7 @@ export function experiment(root,{fr,calculate,save,load,notify},kind,index) {
     playing=true;$('play').textContent='Ⅱ';$('play').setAttribute('aria-label','Pause')
     function animate(){
       if(!active||!playing)return
-      i=Math.min(max,start+Math.floor((performance.now()-begin)/4100*max))
+      i=Math.min(max,start+Math.floor((performance.now()-begin)/(balance?8800:4100)*max))
       $('time').value=String(i);draw()
       if(i===max||document.hidden)pause()
       else id=requestAnimationFrame(animate)
@@ -209,6 +233,12 @@ export function experiment(root,{fr,calculate,save,load,notify},kind,index) {
       if(!active||n!==serial)return
       if(next.error||next.case!==kind)throw Error()
       report=next;populate(report.inputs);results()
+      if(wall||balance){
+        root.querySelectorAll('[data-preset]').forEach(button=>{
+          const preset={...defaults(kind),...presets[kind][Number(button.dataset.preset)][2]}
+          button.setAttribute('aria-pressed',String(Object.keys(preset).every(k=>preset[k]===report.inputs[k])))
+        })
+      }
       $('save').disabled=false
       $('time').max=String(Math.max(0,report.samples.length-1))
       const worst=kind==='warehouse'&&report.result.first_contact
@@ -222,6 +252,9 @@ export function experiment(root,{fr,calculate,save,load,notify},kind,index) {
     }
   }
   form.oninput=()=>{
+    wall?.dirty()
+    balance?.dirty()
+    if(wall||balance)root.querySelectorAll('[data-preset]').forEach(b=>b.setAttribute('aria-pressed','false'))
     serial++;pause();toggleFields();$('save').disabled=true
     notify(t('Réglages modifiés. Recalculez pour actualiser la vue.','Changed settings. Run the trial to refresh.'))
   }
@@ -234,9 +267,15 @@ export function experiment(root,{fr,calculate,save,load,notify},kind,index) {
   $('save').onclick=()=>save(report,kind)
   $('load').onclick=()=>load(data=>{
     if(data.version!=='half.trial/1'||data.case!==kind)throw Error()
-    run(data.inputs)
+    run(wall && data.model_version==='0.3.0'?{...data.inputs,drive:'ideal'}:data.inputs)
   })
   const observer=new ResizeObserver(draw);observer.observe(canvas)
-  run(defaults(kind),false)
+  const initial=defaults(kind)
+  const mounted=current?.()?.upper?.id
+  if(balance||wall){
+    const selected=mounted||(balance?document.getElementById('module')?.value:null)
+    if(fields[kind].module[2].includes(selected))initial.module=selected
+  }
+  run(initial,false)
   return ()=>{active=false;cancelAnimationFrame(id);observer.disconnect()}
 }

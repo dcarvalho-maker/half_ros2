@@ -54,12 +54,13 @@
 <button class="studio-link" data-workshop="signature">Créer un regard, une mélodie et un geste ↗</button>
 </div>
 <div id="upper" hidden>
-  <button data-workshop="journal">Journal UpperHALF ↗</button>
+  <div class="row"><button data-workshop="balance">Assiette et appuis ↗</button><button data-workshop="journal">Journal UpperHALF ↗</button></div>
   <div class="strip"><label for="module">Équipement</label><span id="phase" class="flag"></span></div>
   <div id="otherProfile" hidden><p>Le banc à quatre cônes utilise la mule 4 roues. Relancez la simulation avec le profil v20 pour accoupler un module.</p></div>
   <div id="bay">
     <select id="module"></select>
     <p id="moduleInfo"></p>
+    <p id="cgReadout"></p>
     <div class="row"><button id="dock" class="primary">Accoupler</button><button id="undock">Déposer</button><button id="cones" aria-pressed="false">Cônes</button></div>
     <button id="home" hidden>Recentrer à la station</button>
     <p id="instructions"></p>

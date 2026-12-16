@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <package format="3">
   <name>half_sim</name>
-  <version>0.3.0</version>
+  <version>0.4.0</version>
   <description>HALF kinematic simulator, virtual scanner, local console and example behavior.</description>
   <maintainer email="226322189+dcarvalho-maker@users.noreply.github.com">HALF maintainers</maintainer>
   <license>Apache-2.0</license>

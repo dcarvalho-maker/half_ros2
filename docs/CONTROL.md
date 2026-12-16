@@ -23,7 +23,7 @@ Use one instance per isolated ROS domain. Units are m, s and rad. The simulator 
 | /upper/state, /upper/request, /upper/feedback | std_msgs/msg/String | [Equipment status, question and response](UPPERHALF.md) with versioned JSON, session and job IDs. |
 | /half/lab, /half/lab_result | std_msgs/msg/String | [Test operations and acknowledgements](UPPERHALF.md#reproduce-from-a-terminal), JSON. |
 | /half/io/request, /half/io/feedback, /half/io/state | std_msgs/msg/String | Challenge, simulated link response and supervisor status. |
-| /half/approach/state | std_msgs/msg/String | Leading end, laser age, last valid sample, command and result relative to mission arming. |
+| /half/approach/state | std_msgs/msg/String | Leading end, wall estimate, valid rays, confirmation count, command, timestamps and [arrival or stop reason](LOAD_AND_LIDAR.md). |
 | /half/timeline | std_msgs/msg/String | Up to 48 transition snapshots, including contacts, locks, power, reading and fault. |
 | /half/trials/request, /half/trials/report | std_msgs/msg/String | [Isolated studies](WORKSHOP.md) on the optional `ros2 run half_sim trials` node. No actuation. |
 | /companion/signature, /companion/result | std_msgs/msg/String | [Custom score, five-response character and acceptance](COMPANION.md#draw-and-score-an-event). No motor authority. |
@@ -33,6 +33,12 @@ Use one instance per isolated ROS domain. Units are m, s and rad. The simulator 
 | /companion/joint_states | sensor_msgs/msg/JointState | [Visual pose](COMPANION.md#stop-and-stand-up) at simulation rate. Keep separate from feedback, TF for the driven base, controllers and odometry. |
 
 On the V20 the nine commanded values on `/half/reference` remain unchanged. Simulation adds four suspension angles and four compensating rotations to `/joint_states`. The lower return links mimic suspension angles. The mock bench retains its nine feedback joints and supplies the expanded positions separately on `/half/display_states` for robot_state_publisher. Address joints by name.
+
+### Wall approach and load display
+
+The [approach node](../src/half_sim/half_sim/approach.py) needs `/scan` and `/odom`. The scan subscription uses a one-sample best-effort queue. The simulator publishes the current pose at a nominal 10 Hz without replaying missed periods. Both topics use the simulation clock for stamped samples. The watchdog uses monotonic time. `max_gap_s` tracks the age of the previous accepted measurement, including the interval that triggers an expiry. The three additional maxima `max_stamp_gap_s`, `max_transport_s` and `max_loop_gap_s` describe the stamp interval between received scans, the delay at receipt and the control loop interval. They need not peak at the same time.
+
+The simulated UpperHALF state includes `balance` when the dock supports it. Check `available` before reading the centre, projection and normal loads. The estimate is for level ground. The separate `balance` and `approach` studies exchange `half.trial/1` files. Their inputs never change the ROS scan publisher or command lift.
 
 ## Drive the mule
 

@@ -21,6 +21,7 @@ from .equipment import catalog
 from .lab import Lab
 from .systems import Monitor, Operator, diagnostics
 from .world import STEP, scan
+from .balance import live_balance
 
 
 def decode(msg):
@@ -79,7 +80,7 @@ class Simulator(Controller):
         self.signature_ack = self.create_publisher(String, 'companion/result', 3)
         self.create_service(Trigger, 'reset_pose', self.reset)
         self.pose = STOP
-        self.last_scan = 0.
+        self.next_scan = None
         self.get_logger().info(f'Simulation only | {self.profile.key} | {self.profile.joints}')
 
     def say(self, msg):
@@ -156,6 +157,7 @@ class Simulator(Controller):
         meta = dict(v=1, sample=self.sample_id, stamp_s=stamp.sec+stamp.nanosec*1e-9,
                     profile=self.profile.key, simulation=True)
         module = dict(d.state(self.pose, self.drive.lift, now), cycle=self.lab.cycle.state(), **meta)
+        module['balance'] = live_balance(d, e, self.drive.lift)
         power = dict(e.state(), rejected_w=self.lab.rejected, **meta)
         source = self.operator.source(self.authority)
         links = dict(self.lab.monitor.snapshot(now), source=source, **meta)
@@ -191,6 +193,23 @@ class Simulator(Controller):
                 self.friend.hear(signal, now=now)
         self.previous_signal = signal
 
+    def publish_scan(self, stamp):
+        # Anchor the 10 Hz schedule to monotonic time. Drop missed periods,
+        # never replay old poses and keep the actual acquisition timestamp.
+        now = monotonic()
+        if self.next_scan is not None and now < self.next_scan:
+            return None
+        if self.next_scan is None or now-self.next_scan >= .1:
+            self.next_scan = now
+        self.next_scan += .1
+        laser = LaserScan()
+        laser.header.stamp, laser.header.frame_id = stamp, 'laser'
+        laser.angle_min, laser.angle_max, laser.angle_increment = -pi, pi-STEP, STEP
+        laser.range_min, laser.range_max, laser.scan_time = .02, 16., .1
+        laser.ranges = scan(self.pose)
+        self.lidar.publish(laser)
+        return laser
+
     def apply(self, out, msg, dt):
         self.joints.publish(add_passive(self.profile, msg))
         x, y, yaw = self.pose
@@ -202,6 +221,7 @@ class Simulator(Controller):
         twist = odom.twist.twist
         twist.linear.x, twist.linear.y, twist.angular.z = out.twist
         self.odom.publish(odom)
+        laser = self.publish_scan(msg.header.stamp)
         self.tf.sendTransform(transform(msg.header.stamp, 'odom', 'base_link', x, y, 0., yaw))
         state = self.lab.cue
         self.cue.publish(packet(state))
@@ -213,17 +233,8 @@ class Simulator(Controller):
         overlay = state['body']['joints']
         display.position = [float(overlay.get(k,x)) for k,x in zip(msg.name,msg.position)]
         self.display_joints.publish(display)
-        now = monotonic()
-        if now-self.last_scan >= .099:
-            self.last_scan = now
-            laser = LaserScan()
-            laser.header.stamp = msg.header.stamp
-            laser.header.frame_id = 'laser'
-            laser.angle_min, laser.angle_max, laser.angle_increment = -pi, pi-STEP, STEP
-            laser.range_min, laser.range_max, laser.scan_time = .02, 16., .1
-            laser.ranges = scan(self.pose)
-            self.lidar.publish(laser)
-            self.telemetry(now, msg.header.stamp, laser.ranges[180])
+        if laser is not None:
+            self.telemetry(monotonic(), msg.header.stamp, laser.ranges[180])
 
 
 def main():

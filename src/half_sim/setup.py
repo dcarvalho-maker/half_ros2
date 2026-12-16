@@ -3,7 +3,7 @@ from setuptools import setup
 
 name = 'half_sim'
 setup(
-    name=name, version='0.3.0', packages=[name],
+    name=name, version='0.4.0', packages=[name],
     description='ROS 2 simulation and development tools for HALF',
     maintainer='HALF maintainers',
     maintainer_email='226322189+dcarvalho-maker@users.noreply.github.com',

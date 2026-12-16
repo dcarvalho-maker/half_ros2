@@ -64,11 +64,22 @@ def check(repeats):
              node.count_publishers('half/trials/report') and node.count_publishers('companion/result') and
              reset.service_is_ready() and artist.get_subscription_count() and
              event.get_subscription_count() and test.get_subscription_count(), 40)
-        for case in ('ramp','warehouse','terrain','approach'):
+        for case in ('ramp','warehouse','terrain','approach','balance'):
             test.publish(String(data=json.dumps(dict(version='half.trial/1',case=case,inputs={}))))
             wait(lambda: seen.get('half/trials/report',{}).get('case')==case)
             assert seen['half/trials/report']['samples'] and seen['x']==0.
-        print('Four trial reports on ROS with no motion',flush=True)
+        assert seen['half/trials/report']['samples'][-1]['mass_kg']==175
+        print('Five trial reports on ROS with no motion',flush=True)
+        for end in ('A','B'):
+            seen.pop('half/trials/report', None)
+            test.publish(String(data=json.dumps(dict(version='half.trial/1',case='approach',
+                inputs=dict(end=end, drive='ideal', fault='spike', module='cold')))))
+            wait(lambda: 'half/trials/report' in seen)
+            comparison = seen['half/trials/report']
+            assert comparison['reference']['false_arrival'] and seen['x']==0.
+            assert comparison['result']['confirmations']==3 and comparison['result']['in_band']
+            assert comparison['module']['total_kg']==175
+        print('Isolated 20 mm return, two directions and cold box verified', flush=True)
         sig = json.loads((Path(__file__).resolve().parents[1]/'examples/welcome.json').read_text())
         artist.publish(String(data=json.dumps(sig)))
         wait(lambda: seen.get('companion/result',{}).get('accepted'))
@@ -139,9 +150,13 @@ def check(repeats):
                     if failed:
                         assert 'Stale laser scan' in output and abs(seen['x'])<2.
                     else:
+                        assert status['confirmations']==3 and status['command_m_s']==0.
                         assert abs(abs(seen['x'])-3.80)<.03 and (seen['x']<0)==(end=='A')
                     print(i+1,end,expected,round(seen['x'],4),'m maxGap',
-                          round(1000*status['max_gap_s']),'ms',flush=True)
+                          round(1000*status['max_gap_s']),'ms',
+                          'source/transport/loop (ms)',
+                          *(round(1000*status[k]) for k in
+                            ('max_stamp_gap_s','max_transport_s','max_loop_gap_s')),flush=True)
                 finally:
                     stop(proc)
     finally:

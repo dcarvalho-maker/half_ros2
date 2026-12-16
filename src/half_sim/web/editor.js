@@ -44,7 +44,7 @@ export function studio(root,{fr,save,load,notify,register,canPlay,current,perfor
     ['veille','Repos','Rest']]
   const option=(k,label)=>`<option value="${k}">${label}</option>`
   root.innerHTML=`<section class="hw-main hw-studio">
-    <div class="hw-lead"><div class="hw-id">01 / 06 · ${t('EXPRESSION','EXPRESSION')}</div>
+    <div class="hw-lead"><div class="hw-id">01 / 07 · ${t('EXPRESSION','EXPRESSION')}</div>
       <h2>${t('À vous de créer son caractère.','Give HALF a character of its own.')}</h2>
       <p>${t('Comment lui faire dire « je t’attends » sans un mot ? Dessinez ses yeux, choisissez quelques notes et un geste.','How could HALF say “I’ll wait for you” without a word? Draw its eyes, choose a few notes and a gesture.')}</p>
     </div>
